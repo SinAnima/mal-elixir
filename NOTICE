@@ -1,0 +1,31 @@
+MAL
+Copyright 2026 SinAnima
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file.
+
+This project is an independent Elixir implementation effort. It is not
+endorsed by the mal-lang organization, Foreseeti AB, OWASP, or the
+Government of Canada.
+
+Third-party material checked into this repository keeps the copyright
+and license of its source. Provenance for each file is recorded beside
+that file and in UPSTREAM.md.
+
+Checked-in MAL fixture
+----------------------
+test/fixtures/upstream/exampleLang/exampleLang.mal
+
+  Copyright 2020-2022 Foreseeti AB <https://foreseeti.com>
+  Source: https://github.com/mal-lang/exampleLang
+  Path: src/main/mal/exampleLang.mal
+  Commit: 3c773b42af67b39c6962245bb05e46ccb5e8b153
+  License: Apache License, Version 2.0
+
+test/fixtures/upstream/exampleLang/exampleLang.yml
+
+  Compiler output produced from that source by mal-toolbox 2.11.0
+  (Apache License, Version 2.0). The mal-toolbox LICENSE appendix still
+  contains the unfilled Apache sample copyright line; the project
+  authors are listed in that repository's AUTHORS file. This YAML is a
+  golden reference, not a copy of the mal-toolbox source tree.

@@ -1,0 +1,303 @@
+Credentials:
+  associations:
+    authenticates:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: authenticates
+        max: 1
+        min: 0
+      name: Access
+      right:
+        asset: Credentials
+        fieldname: authCreds
+        max: null
+        min: 0
+    storedOn:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: storedOn
+        max: 1
+        min: 0
+      name: Storage
+      right:
+        asset: Credentials
+        fieldname: storesCreds
+        max: null
+        min: 0
+  attack_steps:
+    access:
+      asset: Credentials
+      detectors: {}
+      info: {}
+      inherits: null
+      name: access
+      overrides: true
+      own_children:
+        Credentials:crack:
+        - null
+        Credentials:useUnencrypted:
+        - null
+      own_parents:
+        Machine:compromise:
+        - Storage:
+            asset type: Machine
+            fieldname: storedOn
+          type: field
+      tags: []
+      ttc: null
+      type: or
+    crack:
+      asset: Credentials
+      detectors: {}
+      info: {}
+      inherits: null
+      name: crack
+      overrides: true
+      own_children:
+        Credentials:use:
+        - null
+      own_parents:
+        Credentials:access:
+        - null
+      tags: []
+      ttc:
+        arguments: []
+        name: HardAndCertain
+        type: function
+      type: or
+    encrypted:
+      asset: Credentials
+      detectors: {}
+      info: {}
+      inherits: null
+      name: encrypted
+      overrides: true
+      own_children:
+        Credentials:useUnencrypted:
+        - null
+      own_parents: {}
+      tags: []
+      ttc: null
+      type: defense
+    use:
+      asset: Credentials
+      detectors: {}
+      info: {}
+      inherits: null
+      name: use
+      overrides: true
+      own_children:
+        Machine:authenticate:
+        - Access:
+            asset type: Machine
+            fieldname: authenticates
+          type: field
+      own_parents:
+        Credentials:crack:
+        - null
+        Credentials:useUnencrypted:
+        - null
+      tags: []
+      ttc: null
+      type: or
+    useUnencrypted:
+      asset: Credentials
+      detectors: {}
+      info: {}
+      inherits: null
+      name: useUnencrypted
+      overrides: true
+      own_children:
+        Credentials:use:
+        - null
+      own_parents:
+        Credentials:access:
+        - null
+        Credentials:encrypted:
+        - null
+      tags: []
+      ttc: null
+      type: and
+  info: {}
+  is_abstract: false
+  name: Credentials
+  sub_assets: []
+  super_asset: ''
+  variables: {}
+Machine:
+  associations:
+    authCreds:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: authenticates
+        max: 1
+        min: 0
+      name: Access
+      right:
+        asset: Credentials
+        fieldname: authCreds
+        max: null
+        min: 0
+    networks:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: parties
+        max: null
+        min: 0
+      name: Communication
+      right:
+        asset: Network
+        fieldname: networks
+        max: null
+        min: 0
+    storesCreds:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: storedOn
+        max: 1
+        min: 0
+      name: Storage
+      right:
+        asset: Credentials
+        fieldname: storesCreds
+        max: null
+        min: 0
+  attack_steps:
+    authCompromise:
+      asset: Machine
+      detectors: {}
+      info: {}
+      inherits: null
+      name: authCompromise
+      overrides: true
+      own_children:
+        Machine:compromise:
+        - null
+      own_parents:
+        Machine:authenticate:
+        - null
+        Machine:connect:
+        - null
+      tags: []
+      ttc: null
+      type: and
+    authenticate:
+      asset: Machine
+      detectors: {}
+      info: {}
+      inherits: null
+      name: authenticate
+      overrides: true
+      own_children:
+        Machine:authCompromise:
+        - null
+      own_parents:
+        Credentials:use:
+        - Access:
+            asset type: Credentials
+            fieldname: authCreds
+          type: field
+      tags: []
+      ttc: null
+      type: or
+    compromise:
+      asset: Machine
+      detectors: {}
+      info: {}
+      inherits: null
+      name: compromise
+      overrides: true
+      own_children:
+        Credentials:access:
+        - Storage:
+            asset type: Credentials
+            fieldname: storesCreds
+          type: field
+        Network:communicate:
+        - Communication:
+            asset type: Network
+            fieldname: networks
+          type: field
+      own_parents:
+        Machine:authCompromise:
+        - null
+      tags: []
+      ttc: null
+      type: or
+    connect:
+      asset: Machine
+      detectors: {}
+      info: {}
+      inherits: null
+      name: connect
+      overrides: true
+      own_children:
+        Machine:authCompromise:
+        - null
+      own_parents:
+        Network:communicate:
+        - Communication:
+            asset type: Network
+            fieldname: networks
+          type: field
+      tags: []
+      ttc: null
+      type: or
+  info: {}
+  is_abstract: false
+  name: Machine
+  sub_assets: []
+  super_asset: ''
+  variables: {}
+Network:
+  associations:
+    parties:
+      info: {}
+      left:
+        asset: Machine
+        fieldname: parties
+        max: null
+        min: 0
+      name: Communication
+      right:
+        asset: Network
+        fieldname: networks
+        max: null
+        min: 0
+  attack_steps:
+    communicate:
+      asset: Network
+      detectors: {}
+      info: {}
+      inherits: null
+      name: communicate
+      overrides: true
+      own_children:
+        Machine:connect:
+        - Communication:
+            asset type: Machine
+            fieldname: parties
+          type: field
+      own_parents:
+        Machine:compromise:
+        - Communication:
+            asset type: Machine
+            fieldname: parties
+          type: field
+      tags: []
+      ttc: null
+      type: or
+  info: {}
+  is_abstract: false
+  name: Network
+  sub_assets: []
+  super_asset: ''
+  variables: {}
+metadata:
+  id: exampleLang
+  version: 2.0.0
