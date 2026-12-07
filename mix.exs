@@ -1,7 +1,7 @@
 defmodule MAL.MixProject do
   use Mix.Project
 
-  @version "0.0.1"
+  @version "0.1.0"
   @source_url "https://github.com/SinAnima/mal-elixir"
 
   def project do
@@ -10,6 +10,7 @@ defmodule MAL.MixProject do
       version: @version,
       elixir: "~> 1.17",
       start_permanent: Mix.env() == :prod,
+      elixirc_paths: elixirc_paths(Mix.env()),
       aliases: aliases(),
       deps: deps(),
       description: description(),
@@ -28,11 +29,16 @@ defmodule MAL.MixProject do
     ]
   end
 
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_env), do: ["lib"]
+
   defp deps do
     [
+      {:nimble_parsec, "~> 1.4", runtime: false},
       {:ex_doc, "~> 0.38", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:doctor, "~> 0.23", only: [:dev, :test], runtime: false}
+      {:doctor, "~> 0.23", only: [:dev, :test], runtime: false},
+      {:jason, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 
@@ -45,8 +51,7 @@ defmodule MAL.MixProject do
 
   defp description do
     """
-    Elixir library for the Meta Attack Language. Version 0.0.1 is a
-    reference baseline only and does not parse or analyze MAL.
+    Parser and validator for a documented subset of the Meta Attack Language.
     """
   end
 
@@ -56,21 +61,45 @@ defmodule MAL.MixProject do
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md UPSTREAM.md COMPATIBILITY.md)
+        ~w(lib .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs)
     ]
   end
 
+  # Sidebar order: Intro, Our Mal in Detail, Guides, Examples & Livebooks,
+  # then the Modules tab under API, then CHANGELOG.
   defp docs do
     [
       main: "readme",
       extras: [
         "README.md",
-        "CHANGELOG.md",
-        "UPSTREAM.md",
-        "COMPATIBILITY.md",
+        "docs/articles/language-model-attack-graph.md",
+        "docs/articles/beam-semantics.md",
+        "docs/COMPATIBILITY.md",
+        "docs/UPSTREAM.md",
+        "docs/guides/language.md",
         "docs/guides/reference-tooling.md",
-        "docs/articles/language-model-attack-graph.md"
+        "docs/examples/declaring-a-language.livemd",
+        "CHANGELOG.md"
       ],
+      groups_for_extras: [
+        Intro: ["README.md"],
+        "Our Mal in Detail": [
+          "docs/articles/language-model-attack-graph.md",
+          "docs/articles/beam-semantics.md",
+          "docs/COMPATIBILITY.md",
+          "docs/UPSTREAM.md"
+        ],
+        Guides: [
+          "docs/guides/language.md",
+          "docs/guides/reference-tooling.md"
+        ],
+        "Examples & Livebooks": ["docs/examples/declaring-a-language.livemd"],
+        CHANGELOG: ["CHANGELOG.md"]
+      ],
+      groups_for_modules: [
+        API: ~r/^MAL(\.|$)/
+      ],
+      nest_modules_by_prefix: [MAL.Language],
       source_ref: "v#{@version}"
     ]
   end

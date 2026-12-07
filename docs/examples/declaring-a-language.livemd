@@ -1,0 +1,113 @@
+# Declaring a language
+
+This notebook builds a small MAL language with `use MAL.Language`, reads it back, and loads the same language from source text. The last section shows a file that does not load.
+
+```elixir
+Mix.install([
+  {:mal, "~> 0.1.0"}
+])
+```
+
+## The language
+
+`define` writes `#id` and `#version`. A category holds assets. A step is `:or` or `:and`. `reaches:` names a step on the same asset, or `role.step` for one hop across an association. The role is the field on the other side.
+
+`:star` is minimum 0 and no maximum. `{0, 1}` is minimum 0 and maximum 1.
+
+```elixir
+defmodule MAL.Examples.Storage do
+  use MAL.Language
+
+  define id: "storage", version: "1.0.0"
+
+  category "System" do
+    asset "Machine" do
+      step "connect", :or, reaches: ["compromise"]
+      step "compromise", :or, reaches: ["storesCreds.access"]
+    end
+
+    asset "Credentials" do
+      step "access", :or
+    end
+  end
+
+  association "Storage",
+              {"Machine", "storedOn", {0, 1}},
+              {"Credentials", "storesCreds", :star}
+end
+```
+
+## Reading it back
+
+`language/0` is the validated structure. Names are binaries. `fetch_define/2` returns the effective value. `steps/1` keeps source order.
+
+```elixir
+language = MAL.Examples.Storage.language()
+
+{:ok, "storage"} = MAL.Language.fetch_define(language, "id")
+{:ok, "1.0.0"} = MAL.Language.fetch_define(language, "version")
+
+{:ok, machine} = MAL.Language.fetch_asset(language, "Machine")
+["connect", "compromise"] = Enum.map(MAL.Language.steps(machine), & &1.name)
+
+[storage] = MAL.Language.associations(language)
+{0, 1} = {storage.left.cardinality.min, storage.left.cardinality.max}
+```
+
+`storedOn` is `0..1`. `storesCreds` is `*`, so its maximum is `nil`.
+
+```elixir
+{0, nil} = {storage.right.cardinality.min, storage.right.cardinality.max}
+```
+
+## The same text
+
+`load_string/2` parses MAL source. `normalize/1` drops spans, so the macro and the file can be compared.
+
+```elixir
+source = """
+#id: "storage"
+#version: "1.0.0"
+
+category System {
+  asset Machine {
+    | connect
+      -> compromise
+    | compromise
+      -> storesCreds.access
+  }
+
+  asset Credentials {
+    | access
+  }
+}
+
+associations {
+  Machine [storedOn] 0..1 <-- Storage --> * [storesCreds] Credentials
+}
+"""
+
+{:ok, parsed} = MAL.Language.load_string(source)
+true = MAL.Language.normalize(parsed) == MAL.Language.normalize(language)
+```
+
+## A file that fails
+
+`[HardAndCertain]` is a time-to-compromise annotation. Version 0.1.0 does not accept it. `load_string/2` returns `{:error, errors}` and does not drop the construct.
+
+```elixir
+{:error, errors} =
+  MAL.Language.load_string("""
+  #id: "demo"
+  #version: "1.0.0"
+
+  category System {
+    asset Credentials {
+      | crack
+        [HardAndCertain]
+    }
+  }
+  """)
+
+["ttc"] = Enum.map(errors, & &1.construct)
+```

@@ -1,12 +1,12 @@
 # A language, a model, and an attack graph
 
-The Meta Attack Language, specified by the mal-lang project, separates three artifacts that are easy to fold together. This repository's version 0.0.1 records that separation and implements none of the three. The compiler fixture under `test/fixtures/upstream/exampleLang/` is output from mal-toolbox, not from MAL.
+The Meta Attack Language, specified by the mal-lang project, separates three artifacts that are easy to fold together. Version 0.1.0 implements the language subset in `../COMPATIBILITY.md` and implements neither instance models nor attack graphs. The compiler fixtures under `test/fixtures/upstream/` are output from mal-toolbox, not from this library.
 
 ## Domain language
 
 A `.mal` file defines kinds of things and how attacks on those kinds relate. exampleLang's `Machine`, `Credentials`, and `Network` are asset types inside the category `System`. `connect` and `compromise` are attack steps on the type `Machine`. The association `Communication` says a machine may be linked to networks. It does not say that any particular machine exists.
 
-The official syntax description is the MAL specification wiki. The compiler that currently accepts these files is mal-toolbox, using the tree-sitter-mal grammar. Those two sources do not describe the same set of constructs. The gap is listed in `COMPATIBILITY.md` and is left unresolved on purpose.
+The official syntax description is the MAL specification wiki. The compiler that currently accepts these files is mal-toolbox, using the tree-sitter-mal grammar. Those two sources do not describe the same set of constructs. The gap is listed in `../COMPATIBILITY.md` and is left unresolved on purpose.
 
 ## Instance model
 
@@ -22,6 +22,6 @@ Those are properties of the graph and of the simulator. mal-simulator 3.3.1 is t
 
 pytm-style findings sit beside this picture. A pytm finding says a catalog rule matched an architectural element. It does not say an attack step is reachable, and it does not state a measured risk. The catalog remains in the OWASP pytm repository.
 
-## What 0.0.1 contains
+## What 0.1.0 contains
 
-A Mix library, the pins, the inventories, and one captured compilation of exampleLang. The next implementation step is the small language subset in `COMPATIBILITY.md`: defines, categories, assets, OR and AND steps, associations, and the negative tests recorded there. Defenses, distributions, inheritance, and DynaMAL syntax stay out of that step even where exampleLang or the wiki already uses them.
+A Mix library that loads the language subset: defines, categories, assets, OR and AND steps, reaches, and associations. `MAL.Language.load/1` returns that structure or a list of errors. Defenses, distributions, inheritance, and DynaMAL syntax are errors, including when they appear in the checked-in exampleLang file. The pins, the inventories, and the captured mal-toolbox compilations are still here. Nothing in this version builds an instance model or an attack graph.

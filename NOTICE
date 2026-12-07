@@ -10,7 +10,7 @@ Government of Canada.
 
 Third-party material checked into this repository keeps the copyright
 and license of its source. Provenance for each file is recorded beside
-that file and in UPSTREAM.md.
+that file and in docs/UPSTREAM.md.
 
 Checked-in MAL fixture
 ----------------------
@@ -29,3 +29,31 @@ test/fixtures/upstream/exampleLang/exampleLang.yml
   contains the unfilled Apache sample copyright line; the project
   authors are listed in that repository's AUTHORS file. This YAML is a
   golden reference, not a copy of the mal-toolbox source tree.
+
+test/fixtures/upstream/exampleLang/exampleLang.json
+
+  The same compile written as JSON, for the Elixir tests. Same
+  mal-toolbox attribution as the YAML.
+
+test/fixtures/upstream/mal-toolbox/association_lang.mal
+test/fixtures/upstream/mal-toolbox/attackstep_inherit.mal
+test/fixtures/upstream/mal-toolbox/attackstep_override.mal
+
+  Source: https://github.com/mal-lang/mal-toolbox
+  Path: tests/testdata/
+  Commit: ed7206e4c3c2322913a9479546755d93f8a7f06d
+  License: Apache License, Version 2.0
+  association_lang.mal has no copyright header of its own (a vim
+  modeline only). The inherit and override files are the same.
+
+test/fixtures/upstream/mal-toolbox/association_lang.yml
+test/fixtures/upstream/mal-toolbox/association_lang.json
+
+  Compiler output produced from association_lang.mal by mal-toolbox
+  2.11.0. Same attribution as the exampleLang YAML.
+
+test/fixtures/derived/example_subset.mal
+
+  Derived from the Foreseeti exampleLang source above. The defense
+  step and the time-to-compromise annotation were removed. It is not
+  a verbatim copy. The Foreseeti copyright header is kept.

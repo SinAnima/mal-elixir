@@ -13,6 +13,11 @@ does not run Python.
 - Source: `src/main/mal/exampleLang.mal` copied verbatim
 - exampleLang.mal sha256: e855c48df29fff07e38b8b5a8bdf22a6f04f3033e0289f1566c3290bc2e67def
 - exampleLang.yml sha256: 46f896655d28c331c84eb67797b498be30a26f4ca50d507b553ecaf41bf176f9
+- exampleLang.json sha256: 604bc7ff70dc4dc9c9d53c5c74dfa155c7fb1dc8b1c1e9639516ad8cafd30d36
+
+The JSON is the same `LanguageGraph.save_to_file` compile with a
+`.json` extension. `mix test` decodes it with Jason and does not run
+Python.
 
 The YAML is the compiler's own dump (`LanguageGraph.save_to_file`).
 It is a reference output, not an implementation of MAL.

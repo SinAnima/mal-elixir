@@ -15,7 +15,7 @@ curl -sS -o /dev/null -w '%{http_code}' https://hex.pm/api/packages/mal_lang
 
 Both returned `404`.
 
-`./script/fetch-upstream.sh` checked out every pin in `UPSTREAM.md`. Each printed `HEAD` matched the script.
+`./script/fetch-upstream.sh` checked out every pin in `../UPSTREAM.md`. Each printed `HEAD` matched the script.
 
 ## Compiler oracle
 

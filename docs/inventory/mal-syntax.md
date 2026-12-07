@@ -1,6 +1,6 @@
 # MAL syntax and semantics inventory
 
-Sources, in the order used when they disagree: the live [MAL-Syntax](https://github.com/mal-lang/mal-specification/wiki/MAL-Syntax) wiki page read on 2026-12-07, tree-sitter-mal `grammar.js` at `54464d15`, and mal-toolbox 2.11.0 compiler tests. The wiki is not in the mal-specification git commit. Nothing here is implemented in this repository.
+Sources, in the order used when they disagree: the live [MAL-Syntax](https://github.com/mal-lang/mal-specification/wiki/MAL-Syntax) wiki page read on 2026-12-07, tree-sitter-mal `grammar.js` at `54464d15`, and mal-toolbox 2.11.0 compiler tests. The wiki is not in the mal-specification git commit. Version 0.1.0 implements the subset in `../COMPATIBILITY.md`. The rest of this inventory is not implemented.
 
 MAL keeps three layers apart. A domain language declares categories, assets, and attack steps. An instance model creates assets and association instances. An attack graph is computed from both. This inventory is only the language layer.
 
@@ -65,4 +65,4 @@ malc `release/0.2.0` is the command-line wrapper that produced `.mar` files. mal
 
 ## Semantics deliberately not taken from the wiki alone
 
-The wiki states OR/AND parent rules, defense disabling, and existence checks in terms of simulation state. Those are attack-graph semantics. Stage 00 records the statements and does not encode them. Where a compiler fixture shows a structural encoding, that encoding is quoted in `COMPATIBILITY.md` and in the exampleLang YAML. Simulation behavior belongs to the pinned mal-simulator, which was not run.
+The wiki states OR/AND parent rules, defense disabling, and existence checks in terms of simulation state. Those are attack-graph semantics. Stage 00 records the statements and does not encode them. Where a compiler fixture shows a structural encoding, that encoding is quoted in `../COMPATIBILITY.md` and in the exampleLang YAML. Simulation behavior belongs to the pinned mal-simulator, which was not run.
