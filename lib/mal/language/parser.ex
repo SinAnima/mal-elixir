@@ -1,14 +1,5 @@
 defmodule MAL.Language.Parser do
-  @moduledoc """
-  Parses the Stage 01 MAL subset with NimbleParsec.
-
-  NimbleParsec is a compile-time dependency (`runtime: false`). The
-  generated parsers are private (`defparsecp` / `defcombinatorp`), so
-  the only public function is `parse/2`. Names are returned as binaries.
-  A construct this version does not implement is recorded as an error
-  and, where the following syntax is still recognizable, parsing
-  continues so one file can report every unsupported form.
-  """
+  @moduledoc false
 
   import NimbleParsec
 
@@ -26,39 +17,115 @@ defmodule MAL.Language.Parser do
   @doc """
   Parses `source`.
 
-  Returns `{:ok, raw, errors}` when the text is grammatically a
-  document. `raw` is a map with `:defines`, `:categories`, and
-  `:associations`. `errors` holds unsupported constructs. Returns
-  `{:error, errors}` when the text is not grammatically valid; any
-  unsupported constructs found before the failure are included.
+  ## Arguments
+
+  `source` is MAL text.
+
+  ## Options
+
+  `:file` is stored on spans and may be `nil`.
+
+  ## Returns
+
+  `{:ok, raw, errors}` when the text is grammatically a document.
+  `raw` is a map with `:defines`, `:categories`, and `:associations`.
+  `errors` holds unsupported constructs and is empty when the text is
+  in the subset. `{:error, errors}` when the text is not grammatically
+  valid. Unsupported constructs found before the failure are included,
+  and the last error is the syntax error at the furthest point reached.
+
+  Call `MAL.Language.load_string/2` to parse and validate.
+
+  ## Examples
+
+      iex> {:ok, raw, []} = MAL.Language.Parser.parse(~s(#id: "x"\\n))
+      iex> hd(raw.defines).value
+      "x"
+
+      iex> {:ok, raw, []} = MAL.Language.Parser.parse(~s(#id: "x"\\n), file: "lang.mal")
+      iex> hd(raw.defines).span.file
+      "lang.mal"
+
+      iex> {:ok, _raw, [error]} = MAL.Language.Parser.parse(~s(include "other.mal"\\n))
+      iex> error.construct
+      "include"
+
+      iex> {:error, [error]} = MAL.Language.Parser.parse("!!!\\n")
+      iex> error.construct
+      "syntax"
+
   """
   @spec parse(String.t(), keyword()) ::
           {:ok, map(), [Error.t()]} | {:error, [Error.t()]}
   def parse(source, opts \\ []) when is_binary(source) do
-    context = [file: Keyword.get(opts, :file), errors: [], span_stack: []]
+    trail = :ets.new(:mal_parse_trail, [:set, :private])
+    :ets.insert(trail, {:furthest, %{offset: -1}})
 
-    case document(source, context: context) do
-      {:ok, [raw], "", context, _line, _offset} ->
-        {:ok, raw, Enum.reverse(context.errors)}
+    context = %{
+      file: Keyword.get(opts, :file),
+      errors: [],
+      span_stack: [],
+      trail: trail
+    }
 
-      {:error, reason, _rest, context, {line, line_start}, offset} ->
-        syntax = %Error{
-          construct: "syntax",
-          message: "syntax error: #{reason}",
-          span: %Span{
-            file: context.file,
-            line: line,
-            column: offset - line_start + 1
-          }
-        }
+    try do
+      case document(source, context: context) do
+        {:ok, [raw], "", context, _line, _offset} ->
+          {:ok, raw, Enum.reverse(context.errors)}
 
-        {:error, Enum.reverse(context.errors) ++ [syntax]}
+        {:error, reason, _rest, context, {line, line_start}, offset} ->
+          syntax = syntax_error(context, reason, line, line_start, offset)
+          {:error, Enum.reverse(context.errors) ++ [syntax]}
+      end
+    after
+      :ets.delete(trail)
     end
   end
 
   defp mark_start(rest, acc, context, {line, line_start}, offset) do
     column = offset - line_start + 1
+    context = remember(context, {line, line_start}, offset, "syntax error")
     {rest, acc, %{context | span_stack: [{line, column} | context.span_stack]}}
+  end
+
+  # NimbleParsec restores context when a choice fails, so the furthest
+  # failure is stored in an ETS table held by the context.
+  defp remember(context, {line, line_start}, offset, expected) do
+    column = offset - line_start + 1
+
+    case :ets.lookup(context.trail, :furthest) do
+      [{:furthest, %{offset: previous}}] when offset >= previous ->
+        :ets.insert(context.trail, {
+          :furthest,
+          %{offset: offset, line: line, column: column, expected: expected}
+        })
+
+      _other ->
+        :ok
+    end
+
+    context
+  end
+
+  defp syntax_error(context, reason, line, line_start, offset) do
+    fallback = %{
+      offset: offset,
+      line: line,
+      column: offset - line_start + 1,
+      expected: "syntax error: #{reason}"
+    }
+
+    chosen =
+      case :ets.lookup(context.trail, :furthest) do
+        [{:furthest, %{offset: far} = recorded}] when far > offset -> recorded
+        _other -> fallback
+      end
+
+    %Error{
+      construct: "syntax",
+      message: chosen.expected,
+      span: %Span{file: context.file, line: chosen.line, column: chosen.column}
+    }
   end
 
   defp pop_span(context) do
@@ -116,9 +183,9 @@ defmodule MAL.Language.Parser do
     {rest, [], context}
   end
 
-  defp note_causal(rest, [mode], context, line, offset) do
-    construct = Atom.to_string(mode)
-    {rest, [], unsupported(context, construct, end_span(context, line, offset))}
+  defp note_causal(rest, [mode], context, _line, _offset) do
+    {span, context} = pop_span(context)
+    {rest, [], unsupported(context, Atom.to_string(mode), span)}
   end
 
   defp note_present(rest, args, context, line, offset, construct) do
@@ -240,13 +307,40 @@ defmodule MAL.Language.Parser do
   defp atom_max({:int, n}), do: n
 
   defp join_chars(rest, args, context, _line, _offset) do
-    {rest, [List.to_string(Enum.reverse(args))], context}
+    {rest, [IO.iodata_to_binary(Enum.reverse(args))], context}
   end
 
-  defp unescape(?n), do: ?\n
-  defp unescape(?t), do: ?\t
-  defp unescape(?r), do: ?\r
-  defp unescape(char), do: char
+  defp utf8_to_binary(codepoint), do: <<codepoint::utf8>>
+
+  defp note_identifier(rest, acc, context, loc, offset) do
+    {rest, acc, remember(context, loc, offset, identifier_expectation(rest))}
+  end
+
+  defp expect_asset_brace(rest, acc, context, loc, offset) do
+    {rest, acc, expect_brace(context, loc, offset, rest, "asset name")}
+  end
+
+  defp expect_category_brace(rest, acc, context, loc, offset) do
+    {rest, acc, expect_brace(context, loc, offset, rest, "category name")}
+  end
+
+  defp expect_brace(context, _loc, _offset, <<"{" <> _rest>>, _what), do: context
+
+  defp expect_brace(context, loc, offset, rest, what) do
+    remember(context, loc, offset, brace_expectation(rest, what))
+  end
+
+  defp brace_expectation(<<"-" <> _>>, _what), do: "invalid character '-' in identifier"
+  defp brace_expectation(<<"." <> _>>, _what), do: "invalid character '.' in identifier"
+  defp brace_expectation(<<"$" <> _>>, _what), do: "invalid character '$' in identifier"
+  defp brace_expectation(<<" " <> _>>, _what), do: "invalid character ' ' in identifier"
+  defp brace_expectation(_rest, what), do: "expected '{' after #{what}"
+
+  defp identifier_expectation(<<"^" <> _>>), do: "invalid character '^' in identifier"
+  defp identifier_expectation(<<"-" <> _>>), do: "invalid character '-' in identifier"
+  defp identifier_expectation(<<"." <> _>>), do: "invalid character '.' in identifier"
+  defp identifier_expectation(<<"$" <> _>>), do: "invalid character '$' in identifier"
+  defp identifier_expectation(_rest), do: "expected identifier"
 
   defp tag_dot(rest, [name], context, _line, _offset) do
     {rest, [{:dot, name}], context}
@@ -334,15 +428,10 @@ defmodule MAL.Language.Parser do
 
   defcombinatorp(
     :raw_identifier,
-    choice([
-      ascii_string([?a..?z, ?A..?Z, ?_], min: 1)
-      |> optional(ascii_string([?a..?z, ?A..?Z, ?0..?9, ?_], min: 1))
-      |> reduce({IO, :iodata_to_binary, []}),
-      ascii_string([?0..?9], min: 1)
-      |> ascii_string([?a..?z, ?A..?Z, ?_], min: 1)
-      |> optional(ascii_string([?a..?z, ?A..?Z, ?0..?9, ?_], min: 1))
-      |> reduce({IO, :iodata_to_binary, []})
-    ])
+    empty()
+    |> post_traverse({:note_identifier, []})
+    |> ascii_string([?a..?z, ?A..?Z, ?0..?9, ?_], min: 1)
+    |> reduce({IO, :iodata_to_binary, []})
   )
 
   defcombinatorp(
@@ -350,8 +439,8 @@ defmodule MAL.Language.Parser do
     ignore(ascii_char([?"]))
     |> repeat(
       choice([
-        ignore(string("\\")) |> utf8_char([]) |> map({:unescape, []}),
-        utf8_char(not: ?", not: ?\\)
+        string("\\\"") |> replace("\\\""),
+        utf8_char(not: ?") |> map({:utf8_to_binary, []})
       ])
     )
     |> ignore(ascii_char([?"]))
@@ -478,11 +567,10 @@ defmodule MAL.Language.Parser do
   defcombinatorp(
     :optional_causal,
     choice([
-      keyword.("action") |> replace(:action),
-      keyword.("effect") |> replace(:effect),
-      empty() |> replace(nil)
+      spanned.(keyword.("action") |> replace(:action), :note_causal),
+      spanned.(keyword.("effect") |> replace(:effect), :note_causal),
+      empty() |> replace(nil) |> post_traverse({:note_causal, []})
     ])
-    |> post_traverse({:note_causal, []})
   )
 
   defcombinatorp(
@@ -686,6 +774,7 @@ defmodule MAL.Language.Parser do
         |> concat(optional(parsec(:extends_clause)))
         |> concat(parsec(:metas))
         |> ignore(parsec(:spaces))
+        |> post_traverse({:expect_asset_brace, []})
         |> ignore(string("{"))
         |> concat(
           repeat(ignore(parsec(:spaces)) |> parsec(:asset_item))
@@ -706,6 +795,7 @@ defmodule MAL.Language.Parser do
       |> concat(parsec(:raw_identifier))
       |> concat(parsec(:metas))
       |> ignore(parsec(:spaces))
+      |> post_traverse({:expect_category_brace, []})
       |> ignore(string("{"))
       |> repeat(ignore(parsec(:spaces)) |> parsec(:asset))
       |> ignore(parsec(:spaces))

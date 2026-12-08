@@ -2,8 +2,6 @@
 
 Version 0.1.0 parses and validates the subset below. `verified` means a test loads the feature and, where a compiler projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`, read and, where noted, executed on 2026-12-07.
 
-The parser is NimbleParsec, compiled into the library. Applications do not depend on it at runtime.
-
 The full exampleLang file contains a defense and a time-to-compromise annotation, so `MAL.Language.load/1` returns `{:error, errors}` for it. Matching `exampleLang.yml` as a whole is not an acceptance test. The derived file `test/fixtures/derived/example_subset.mal` removes those two constructs and is compared with the compiler steps that remain.
 
 ## Stage 01 subset
@@ -14,7 +12,7 @@ A second positive case is `test/fixtures/derived/example_subset.mal`: category `
 
 | Feature | Upstream reference | Local test | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| `#id` and `#version` defines | exampleLang lines 17-18; association_lang lines 2-3; wiki "define" | `association_lang matches the compiler projection` | verified | Both files compiled with mal-toolbox 2.11.0. A later `#id` or `#version` replaces the earlier one |
+| `#id` and `#version` defines | exampleLang lines 17-18; association_lang lines 2-3; wiki "define" | `association_lang matches the compiler projection` | verified | Both files compiled with mal-toolbox 2.11.0 |
 | Block comment and `//` comment | exampleLang lines 1-15; association_lang line 1 | `comments and string escapes round-trip` | verified | Present in sources the compiler accepted |
 | `category` and `asset` | association_lang; wiki "category", "asset" | `association_lang matches the compiler projection` | verified | association_lang compile exited 0 |
 | OR step and reaches `->` | association_lang `attackC`; exampleLang `Machine.connect` | `association_lang matches the compiler projection` | verified | Compiler JSON uses `type: or`. A local reach is `own_children` entry `[null]` |
@@ -23,6 +21,15 @@ A second positive case is `test/fixtures/derived/example_subset.mal`: category `
 | Reject an unresolved attack step | `tests/language/test_compiler.py` `test_compiler_non_existing_step` | `required messages match the recorded compiler text` | verified | Message: `Attack step 'nonExistingStep' not defined for asset 'asset'` |
 | Reject a duplicate asset | stage notes snippet | `required messages match the recorded compiler text` | verified | Message uses the 1-based line: `Asset 'A' previously defined at 4`. See deviations |
 | Reject an illegal asset identifier | `test_compiler_illegal_asset_names` (`asset-name`, `asset.name`, `asset name`, `asset$`) | `illegal asset names are syntax errors with a location` | verified | Syntax error with file, line, and column. The compiler's `TypeError` is not reproduced |
+| A later `#id` or `#version` replaces the earlier one | association_lang has one of each | `the later id and version definitions win` | verified | Both declarations stay in `defines/1` |
+| Duplicate attack step | constructed and parsed duplicates | `constructor-built languages validate without spans` and `association endpoints, duplicate steps, and missing fields use the compiler text` | verified | `Attack step 's' previously defined` |
+| Repeated non-id define | `#key` twice | `rejects empty id, a non-semver version, and a repeated define` | verified | `Define 'key' previously defined at line 3` |
+| Field name collision | far role repeated, or equal to a step | `a repeated far field is rejected` and `a field that repeats an attack step is rejected` | verified | `Field A.b previously defined` and `Field s previously defined as an attack step` |
+| Near-role reach | `A [a]` reaching `a.s` | `a near-role reach does not resolve to the same asset` | verified | mal-toolbox 2.11.0 `LookupError: Failed to find field a on asset A`. The reach is rejected |
+| All-digit identifier | `asset 123` | `an all-digit asset name loads` | verified | `maltoolbox compile` exited 0 |
+| Steps named `action` or `effect` | `| action` | `steps named action or effect are syntax errors` | verified | mal-toolbox raises `MalCompilerError: expected text for name, found empty` |
+| `min` greater than `max` | `5..2` | `a cardinality with min greater than max is kept` | verified | mal-toolbox does not reject it |
+| Raw string text | `#id: "a\\"b"` | `comments and raw string text are kept` | verified | mal-toolbox keeps the characters between the quotes, including the backslash |
 
 Stage 01 is not full MAL compatibility. A parser that accepts the subset must report the deferred constructs below as unsupported when they appear, including when they appear in the checked-in exampleLang file.
 
@@ -50,7 +57,7 @@ These are deliberate. The tests lock the Elixir behavior.
 
 - Line numbers are 1-based. mal-toolbox prints tree-sitter's 0-based `start_point.row`. The duplicate-asset snippet in the stage notes, with the first `asset A` on line 4, is reported here as `Asset 'A' previously defined at 4`. The same bytes through `MalCompiler().compile` print `at 3`. The stage notes' `at 4` came from a Python string that started with a newline.
 - A missing field uses the same two-line text as the compiler, with the 1-based step line: `Field 'noSuch' not defined for asset 'A'` and then `Line 3: All expressions in reaches ('->') must point to a valid attack step`.
-- An association whose right asset is missing reports `Right asset 'A' is not defined` when the left asset is `A`. That is the string mal-toolbox raises (`mal_analyzer.py` interpolates `leftAsset` in the right-asset branch). The left-asset failure is `Left asset 'X' is not defined`.
+- An association whose right asset is missing reports `Right asset 'A' is not defined` when the left asset is `A`, then a second sentence naming the asset that is missing. The first sentence is the string mal-toolbox raises (`mal_analyzer.py` interpolates `leftAsset` in the right-asset branch). The left-asset failure is `Left asset 'X' is not defined`.
 - Illegal asset names (`asset-name`, `asset.name`, `asset name`, `asset$`) are syntax errors with a span. The compiler raises `TypeError: 'NoneType' object is not subscriptable`. `Valid_Asset` loads.
 - `#version` uses the same unanchored pattern as Python `re.match(r'\d+\.\d+\.\d+', version)`. `1.2.3-rc` is accepted. `1` is rejected with the compiler's semantic-version message.
 - Empty categories are allowed. mal-toolbox warns and still compiles.

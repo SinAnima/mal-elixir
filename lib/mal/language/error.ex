@@ -1,14 +1,32 @@
 defmodule MAL.Language.Error do
   @moduledoc """
-  A failure to load a MAL language.
+  A failure to load or validate a MAL language.
 
-  `construct` names the MAL form that failed (`"asset"`, `"defense"`,
-  `"syntax"`, and so on). `message` is the diagnostic text. `span` is
-  the location when one is known. Validation messages that mal-toolbox
-  emits without a line, such as a missing define, have `span` set to
-  `nil`.
+  ## Fields
+
+  - `construct` is a binary naming the form that failed.
+  - `message` is the diagnostic text.
+  - `span` is a `MAL.Language.Span` or `nil` when the failure has no
+    location, such as a missing `#id`.
+
+  ## Construct values
+
+  `syntax`, `define`, `asset`, `attack_step`, `association`, `field`,
+  `name`, `file`, and `limit`.
+
+  Deferred constructs: `include`, `abstract`, `extends`, `append`,
+  `let`, `call`, `info`, `defense`, `ttc`, `existence`, `precondition`,
+  `set`, `collect`, `transitive`, `type_filter`, `action`, `effect`,
+  `causal`, `causal_append`, `causal_remove`, `detector`, `tag`, and
+  `cia`.
+
+  ## Example
+
+      iex> %MAL.Language.Error{construct: "syntax", message: "syntax error", span: nil}.construct
+      "syntax"
   """
 
+  @typedoc "A failure to load or validate a MAL language."
   @enforce_keys [:construct, :message]
   defstruct [:construct, :message, :span]
 

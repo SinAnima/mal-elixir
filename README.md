@@ -7,7 +7,7 @@
 
 Parser and validator for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.1.0 reads a language and checks it. It does not build instance models or attack graphs.
 
-This repository is independent of the mal-lang organization. It is not an official Foreseeti, OWASP, or Government of Canada release.
+This repository is independent of the mal-lang organization. It is not an official mal-lang or Foreseeti release.
 
 ## What is MAL
 
@@ -17,7 +17,7 @@ An instance model names particular assets and the associations between them. An 
 
 ## What's in this release
 
-Version 0.1.0 loads defines, categories, assets, OR and AND attack steps, `->` reaches, and associations. Names stay binaries. `MAL.Language.load/1` and `load_string/2` return `{:ok, language}` or `{:error, errors}` with 1-based spans. `use MAL.Language` builds the same structure from Elixir.
+Version 0.1.0 loads defines, categories, assets, OR and AND attack steps, `->` reaches, and associations. Names stay binaries. `MAL.Language.load/1`, `load_string/2`, and `validate/1` return `{:ok, language}` or `{:error, errors}` with 1-based spans. A missing file is construct `"file"`. A source over `:max_bytes` (default 10 MiB) is construct `"limit"`. An invalid name is construct `"name"`. String values keep the characters between the quotes, including backslashes. `use MAL.Language` builds the same structure from Elixir. Consumers who want the parenthesis-free macros add `import_deps: [:mal]` to their formatter.
 
 Deferred syntax is an error. That includes `include`, `extends`, defenses, time-to-compromise annotations, and the rest of the list in [Compatibility](docs/COMPATIBILITY.md). The checked-in exampleLang file does not load, because it contains a defense and a time-to-compromise annotation.
 
@@ -65,9 +65,15 @@ MAL.Language.fetch_define(language, "id")
 
 ## Roadmap
 
-This release stops at the language subset above. Instance models and attack graphs are not implemented. Inheritance, `include`, defenses, distributions, and DynaMAL syntax are rejected on purpose.
+Version 0.1.0 is Stage 01: parse and validate the documented MAL subset. Deferred syntax, and the deviations from mal-toolbox 2.11.0, stay listed in [Compatibility](docs/COMPATIBILITY.md).
 
-A later version is intended to build attack graphs. ex_datalog is the recorded candidate for that inference and is not a dependency of 0.1.0. The unsupported constructs and the deviations from mal-toolbox 2.11.0 stay listed in [Compatibility](docs/COMPATIBILITY.md).
+- **0.2.0 — Instance models and logical analysis.** Constructors and `use MAL.Model` build an instance model. Attack-step reachability is compiled to ex_datalog. The graph is emitted as Mermaid. ex_datalog is the inference engine for this stage.
+- **0.3.0 — pytm-compatible threat modeling.** Architectural findings are reported separately from MAL reachability. The stage adds Mermaid data-flow and sequence diagrams, and a Markdown report.
+- **0.4.0 — MAL interoperability and coreLang.** An unmodified coreLang release loads. Selected scenarios match the pinned toolchain on the language, the associations, the attack graph, and reachability.
+- **0.5.0 — Probabilistic analysis and simulation.** Time-to-compromise and Monte Carlo follow the pinned MAL simulator.
+- **0.6.0 — Navigator adapter.** An adapter outside this package maps a Navigator model into the analysis and writes findings back. Navigator stays a downstream consumer.
+
+Stage 00, the reference baseline, recorded the pins, fixtures, and compatibility evidence this release is built on.
 
 ## Contributing
 

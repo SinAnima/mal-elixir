@@ -38,6 +38,8 @@ test/fixtures/upstream/exampleLang/exampleLang.json
 test/fixtures/upstream/mal-toolbox/association_lang.mal
 test/fixtures/upstream/mal-toolbox/attackstep_inherit.mal
 test/fixtures/upstream/mal-toolbox/attackstep_override.mal
+test/fixtures/upstream/mal-toolbox/multiplicity_lang.mal
+test/fixtures/upstream/mal-toolbox/assocChainLang.mal
 
   Source: https://github.com/mal-lang/mal-toolbox
   Path: tests/testdata/

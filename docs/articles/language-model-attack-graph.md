@@ -12,15 +12,13 @@ The official syntax description is the MAL specification wiki. The compiler that
 
 An instance model names individual assets and the association instances between them. "This host stores these credentials" is a model. "A machine can store credentials" is the language. mal-toolbox keeps instance models in JSON and YAML files under its test data. None of those files are loaded by this package.
 
-The same split is why a Navigator data-flow diagram is not a MAL model. Navigator stores nodes and edges for a workspace. A later adapter would have to translate that diagram. The core library does not link against Navigator.
-
 ## Attack graph
 
-Given a language and a model, an attack graph is the set of concrete attack steps and the prerequisite relationships among them. In exampleLang, the type-level step `Machine.compromise` reaches `storesCreds.access`. On a model with one machine and one credential, that becomes a specific step on that credential. OR and AND, written `|` and `&` in the language, change which parents are required. Defenses and time-to-compromise change whether and when a step is treated as compromised during simulation.
+Given a language and a model, an attack graph is the set of concrete attack steps and the prerequisite relationships among them. In exampleLang, the type-level step `Machine.compromise` reaches `storesCreds.access`. On a model with one machine and one credential, that becomes a specific step on that credential. OR and AND, written `|` and `&` in the language, change which parents are required.
 
-Those are properties of the graph and of the simulator. mal-simulator 3.3.1 is the pinned oracle for the simulation half, and it has not been run. ex_datalog is the intended inference engine for a later version. Its current provenance keeps one derivation per fact and does not yet ground conjunctions. That limitation is inventoried in `docs/inventory/ex-datalog.md`. It is not worked around here.
+## Later stages
 
-pytm-style findings sit beside this picture. A pytm finding says a catalog rule matched an architectural element. It does not say an attack step is reachable, and it does not state a measured risk. The catalog remains in the OWASP pytm repository.
+Instance models, attack graphs, Navigator diagrams, pytm findings, and ex_datalog inference are not part of 0.1.0. Notes on those sources are in `docs/inventory/`.
 
 ## What 0.1.0 contains
 

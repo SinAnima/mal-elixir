@@ -2,7 +2,7 @@
 
 Read this file before implementing a stage. Revisions below were fetched on 2026-12-07 and checked out by `script/fetch-upstream.sh`. Do not upgrade them automatically. This project is not an official release of any upstream listed here.
 
-Hex names `mal` and `mal_lang` both returned HTTP 404 from `https://hex.pm/api/packages/` on that date. Nothing has been published.
+Hex names `mal` and `mal_lang` both returned HTTP 404 from `https://hex.pm/api/packages/` on 2026-12-07, and again on 2026-12-08. Nothing has been published. Version 0.1.0 is the first release, under the name `mal`.
 
 ## Current compiler
 
@@ -154,7 +154,7 @@ These repositories are frozen. They were not executed. Maven is not installed he
 ## ex_datalog
 
 - Owner: AnimaLogica
-- Purpose: Datalog engine for a later stage. Not a Mix dependency in 0.0.1. `thanos/ex_datalog` redirects to this repository.
+- Purpose: Datalog engine for a later stage. Not a Mix dependency in 0.1.0. `thanos/ex_datalog` redirects to this repository.
 - URL: https://github.com/AnimaLogica/ex_datalog
 - Hex: `ex_datalog` 0.5.0, published 2026-06-22
 - Tag: `v0.5.0`

@@ -35,6 +35,8 @@ mkdir -p "$assoc_dir"
 cp "$assoc_src" "$assoc_dir/association_lang.mal"
 cp "$toolbox/tests/testdata/attackstep_inherit.mal" "$assoc_dir/attackstep_inherit.mal"
 cp "$toolbox/tests/testdata/attackstep_override.mal" "$assoc_dir/attackstep_override.mal"
+cp "$toolbox/tests/testdata/multiplicity_lang.mal" "$assoc_dir/multiplicity_lang.mal"
+cp "$toolbox/tests/testdata/assocChainLang.mal" "$assoc_dir/assocChainLang.mal"
 "$venv/bin/maltoolbox" compile "$assoc_dir/association_lang.mal" "$assoc_dir/association_lang.yml"
 "$venv/bin/maltoolbox" compile "$assoc_dir/association_lang.mal" "$assoc_dir/association_lang.json"
 
@@ -107,6 +109,8 @@ association_lang hashes and does not run Python.
 - association_lang.json sha256: {sha256(toolbox / "association_lang.json")}
 - attackstep_inherit.mal sha256: {sha256(toolbox / "attackstep_inherit.mal")}
 - attackstep_override.mal sha256: {sha256(toolbox / "attackstep_override.mal")}
+- multiplicity_lang.mal sha256: {sha256(toolbox / "multiplicity_lang.mal")}
+- assocChainLang.mal sha256: {sha256(toolbox / "assocChainLang.mal")}
 
 `attackstep_inherit.mal` and `attackstep_override.mal` are negative
 fixtures. Their compiler YAML is not kept. This library rejects both

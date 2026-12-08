@@ -1,8 +1,15 @@
 # Declaring a language
 
-This notebook builds a small MAL language with `use MAL.Language`, reads it back, and loads the same language from source text. The last section shows a file that does not load.
+This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then reads an error.
+
+The install below fetches `mal` 0.1.0 from Hex. In this repository, before that publish, replace the dependency with `{:mal, path: Path.expand("../..", __DIR__)}` and pass `lockfile: Path.expand("../../mix.lock", __DIR__)`. Livebook ships Hex 2.7, which aborts a fetch when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of the install.
 
 ```elixir
+hex_home = Path.join(System.tmp_dir!(), "mal-livebook-hex")
+File.mkdir_p!(hex_home)
+System.put_env("HEX_HOME", hex_home)
+System.delete_env("HEX_API_KEY")
+
 Mix.install([
   {:mal, "~> 0.1.0"}
 ])
@@ -10,93 +17,105 @@ Mix.install([
 
 ## The language
 
-`define` writes `#id` and `#version`. A category holds assets. A step is `:or` or `:and`. `reaches:` names a step on the same asset, or `role.step` for one hop across an association. The role is the field on the other side.
-
-`:star` is minimum 0 and no maximum. `{0, 1}` is minimum 0 and maximum 1.
-
 ```elixir
-defmodule MAL.Examples.Storage do
+defmodule Examples.ExampleLang do
   use MAL.Language
 
-  define id: "storage", version: "1.0.0"
+  define id: "exampleLang", version: "2.0.0"
 
   category "System" do
     asset "Machine" do
-      step "connect", :or, reaches: ["compromise"]
-      step "compromise", :or, reaches: ["storesCreds.access"]
+      step "connect", :or, reaches: ["authCompromise"]
+      step "authenticate", :or, reaches: ["authCompromise"]
+      step "authCompromise", :and, reaches: ["compromise"]
+      step "compromise", :or, reaches: ["storesCreds.access", "networks.communicate"]
     end
 
     asset "Credentials" do
-      step "access", :or
+      step "access", :or, reaches: ["useUnencrypted", "crack"]
+      step "useUnencrypted", :and, reaches: ["use"]
+      step "crack", :or, reaches: ["use"]
+      step "use", :or, reaches: ["authenticates.authenticate"]
+    end
+
+    asset "Network" do
+      step "communicate", :or, reaches: ["parties.connect"]
     end
   end
+
+  association "Communication",
+              {"Machine", "parties", :star},
+              {"Network", "networks", :star}
 
   association "Storage",
               {"Machine", "storedOn", {0, 1}},
               {"Credentials", "storesCreds", :star}
+
+  association "Access",
+              {"Machine", "authenticates", {0, 1}},
+              {"Credentials", "authCreds", :star}
 end
 ```
 
-## Reading it back
+## Reading it
 
-`language/0` is the validated structure. Names are binaries. `fetch_define/2` returns the effective value. `steps/1` keeps source order.
+`authCompromise` is AND. `Network` is present. `storesCreds` is the far role from Machine to Credentials.
 
 ```elixir
-language = MAL.Examples.Storage.language()
-
-{:ok, "storage"} = MAL.Language.fetch_define(language, "id")
-{:ok, "1.0.0"} = MAL.Language.fetch_define(language, "version")
-
+language = Examples.ExampleLang.language()
+{:ok, "exampleLang"} = MAL.Language.fetch_define(language, "id")
+{:ok, network} = MAL.Language.fetch_asset(language, "Network")
+["communicate"] = Enum.map(MAL.Language.steps(network), & &1.name)
 {:ok, machine} = MAL.Language.fetch_asset(language, "Machine")
-["connect", "compromise"] = Enum.map(MAL.Language.steps(machine), & &1.name)
-
-[storage] = MAL.Language.associations(language)
-{0, 1} = {storage.left.cardinality.min, storage.left.cardinality.max}
+auth = Enum.find(MAL.Language.steps(machine), &(&1.name == "authCompromise"))
+:and = auth.kind
+["Communication", "Storage", "Access"] = Enum.map(MAL.Language.associations(language), & &1.name)
 ```
 
-`storedOn` is `0..1`. `storesCreds` is `*`, so its maximum is `nil`.
+## Constructors
+
+The same structs can be built without a module. `validate/1` checks them.
 
 ```elixir
-{0, nil} = {storage.right.cardinality.min, storage.right.cardinality.max}
+built =
+  MAL.Language.new(
+    [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+    [
+      MAL.Language.category("System", [
+        MAL.Language.asset("Machine", [
+          MAL.Language.attack_step("connect", :or, [MAL.Language.reach("compromise")]),
+          MAL.Language.attack_step("compromise", :or, [])
+        ])
+      ])
+    ],
+    []
+  )
+
+{:ok, built} = MAL.Language.validate(built)
+"demo" = MAL.Language.project(built).id
+[%{key: "id", value: "demo"}, %{key: "version", value: "1.0.0"}] =
+  MAL.Language.normalize(built).defines
 ```
 
-## The same text
+## Load errors
 
-`load_string/2` parses MAL source. `normalize/1` drops spans, so the macro and the file can be compared.
+A missing path is construct `file` and has no span. A source over `:max_bytes` is construct `limit` and is not parsed. The default limit is 10_485_760 bytes.
 
 ```elixir
-source = """
-#id: "storage"
-#version: "1.0.0"
+{:error, [missing]} = MAL.Language.load("no-such-language.mal")
+"file" = missing.construct
+true = is_nil(missing.span)
 
-category System {
-  asset Machine {
-    | connect
-      -> compromise
-    | compromise
-      -> storesCreds.access
-  }
-
-  asset Credentials {
-    | access
-  }
-}
-
-associations {
-  Machine [storedOn] 0..1 <-- Storage --> * [storesCreds] Credentials
-}
-"""
-
-{:ok, parsed} = MAL.Language.load_string(source)
-true = MAL.Language.normalize(parsed) == MAL.Language.normalize(language)
+{:error, [limit]} = MAL.Language.load_string("abcd", max_bytes: 3)
+"limit" = limit.construct
 ```
 
-## A file that fails
+## An error
 
-`[HardAndCertain]` is a time-to-compromise annotation. Version 0.1.0 does not accept it. `load_string/2` returns `{:error, errors}` and does not drop the construct.
+`[HardAndCertain]` is a time-to-compromise annotation. The error names the construct and the line.
 
 ```elixir
-{:error, errors} =
+{:error, [error]} =
   MAL.Language.load_string("""
   #id: "demo"
   #version: "1.0.0"
@@ -109,5 +128,7 @@ true = MAL.Language.normalize(parsed) == MAL.Language.normalize(language)
   }
   """)
 
-["ttc"] = Enum.map(errors, & &1.construct)
+"ttc" = error.construct
+true = is_binary(error.message)
+true = error.span.line >= 1
 ```

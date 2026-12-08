@@ -52,6 +52,6 @@ The YAML is a map of asset name to `associations` and `attack_steps`. Steps carr
 
 Legacy parser fixtures, not run, are under malcompiler `malcompiler-test/src/test/resources/parser/`. Failing inputs are the `bad-*.mal` files. `parser/assets.mal` is the valid inheritance, info-string, and `let` sample for that old suite.
 
-## What Stage 01 should port
+## What Stage 01 ported
 
-Port the semantic cases in the Stage 01 subset, not the Python or Java test harness. The acceptance language is `association_lang.mal`. The required rejections are the missing step, the duplicate asset, and an explicit diagnostic for an illegal asset name. Matching the current compiler's `TypeError` text is not the goal; the defect is that the compiler crashes. Negative tests from malcompiler stay evidence for the old grammar until a construct is in scope.
+The acceptance language is `association_lang.mal`, checked by `association_lang matches the compiler projection`. The missing step, the duplicate asset, and the illegal asset names are checked by `required messages match the recorded compiler text` and `illegal asset names are syntax errors with a location`. Matching the compiler's `TypeError` text is not the goal. Negative tests from malcompiler stay evidence for the old grammar until a construct is in scope.

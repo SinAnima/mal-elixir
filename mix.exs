@@ -19,7 +19,15 @@ defmodule MAL.MixProject do
       source_url: @source_url,
       homepage_url: @source_url,
       docs: docs(),
-      test_coverage: [summary: [threshold: 0]]
+      test_coverage: [
+        summary: [threshold: 90],
+        ignore_modules: [
+          MAL.AssociationLanguage,
+          MAL.BlockLanguage,
+          MAL.TutorialLanguage,
+          MAL.CompilerProjection
+        ]
+      ]
     ]
   end
 
@@ -61,7 +69,7 @@ defmodule MAL.MixProject do
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs)
+        ~w(lib .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs/articles docs/guides docs/examples docs/COMPATIBILITY.md docs/UPSTREAM.md)
     ]
   end
 

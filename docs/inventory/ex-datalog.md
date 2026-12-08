@@ -1,6 +1,6 @@
 # ex_datalog inventory
 
-Pin: AnimaLogica/ex_datalog `v0.5.0` at `cb6c48c34ec601575458df8716b2764b9b265431`. That commit is the Hex 0.5.0 release and was `main` on 2026-06-22. License: MIT. Elixir `~> 1.17`. It is not a dependency of MAL 0.0.1.
+Pin: AnimaLogica/ex_datalog `v0.5.0` at `cb6c48c34ec601575458df8716b2764b9b265431`. That commit is the Hex 0.5.0 release and was `main` on 2026-06-22. License: MIT. Elixir `~> 1.17`. It is not a dependency of MAL 0.1.0.
 
 ## API that later stages will call
 

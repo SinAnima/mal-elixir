@@ -36,17 +36,16 @@ The output extension must be `.yml`, `.yaml`, `.json`, or `.mar`. A file without
 
 ## Other compiles already recorded
 
-These were run with the same venv on 2026-12-07. Their YAML was not kept.
+`association_lang.mal` is the Stage 01 acceptance language. Its compiler output is checked in beside the source.
+
+coreLang was compiled with the same venv on 2026-12-07. The YAML was not kept.
 
 ```shell
-.cache/mal-toolbox-venv/bin/maltoolbox compile \
-  upstream/mal-toolbox/tests/testdata/association_lang.mal /tmp/association_lang.yml
-
 .cache/mal-toolbox-venv/bin/maltoolbox compile \
   upstream/coreLang/src/main/mal/main.mal /tmp/corelang.yml
 ```
 
-`association_lang.mal` is the Stage 01 acceptance language. Its compiler output is checked in beside the source. `main.mal` is the coreLang `v1.0.0` entry point. Compiling `coreLang.mal` by itself fails because that fragment has no `#id` define.
+`main.mal` is the coreLang `v1.0.0` entry point. Compiling `coreLang.mal` by itself fails because that fragment has no `#id` define.
 
 ## What this does not do
 

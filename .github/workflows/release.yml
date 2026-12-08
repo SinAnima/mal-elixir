@@ -101,6 +101,10 @@ jobs:
         run: |
           notes="${RUNNER_TEMP}/release-notes.md"
           awk 'BEGIN {emit = 0} /^## / {emit++; if (emit == 2) exit} emit >= 1 {print}' CHANGELOG.md > "$notes"
+          if grep -q 'unreleased' "$notes"; then
+            echo "CHANGELOG section still says unreleased"
+            exit 1
+          fi
           echo "NOTES_FILE=${notes}" >> "$GITHUB_ENV"
 
       - name: GitHub release

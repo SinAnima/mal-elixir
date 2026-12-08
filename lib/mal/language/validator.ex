@@ -1,14 +1,5 @@
 defmodule MAL.Language.Validator do
-  @moduledoc """
-  Checks a parsed language against the mal-toolbox 2.11.0 rules used
-  for this subset.
-
-  Messages match the compiler text. Line numbers in those messages are
-  1-based. mal-toolbox prints the 0-based tree-sitter row, so a
-  diagnostic that names a line differs by one from the Python tool.
-  The right-asset failure repeats the left asset's name, which is what
-  mal-toolbox 2.11.0 raises.
-  """
+  @moduledoc false
 
   alias MAL.Language
   alias MAL.Language.Asset
@@ -23,27 +14,81 @@ defmodule MAL.Language.Validator do
   @doc """
   Returns the validation errors for `language`, or an empty list.
 
-  Unsupported-syntax errors are not included; `MAL.Language.Parser`
-  reports those separately.
+  ## Arguments
+
+  `language` is a `MAL.Language` struct. Spans may be `nil`.
+
+  ## Returns
+
+  A list of `MAL.Language.Error` sorted with missing spans first, then
+  by line and column. The list is empty when the language is accepted.
+  Unsupported-syntax errors are not included. `MAL.Language.load_string/2`
+  reports those and skips this check when any are present.
+
+  ## Examples
+
+      iex> errors = MAL.Language.Validator.validate(MAL.Language.new([], [], []))
+      iex> Enum.map(errors, & &1.construct)
+      ["define", "define"]
+
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+      ...>     [],
+      ...>     []
+      ...>   )
+      iex> MAL.Language.Validator.validate(language)
+      []
+
   """
   @spec validate(Language.t()) :: [Error.t()]
   def validate(%Language{} = language) do
-    {defines, define_errors} = check_defines(language.defines)
+    {_defines, define_errors} = check_defines(language.defines)
     {assets, asset_errors} = check_assets(language)
     {fields, field_errors} = check_fields(language, assets)
 
-    define_errors ++
-      asset_errors ++
-      check_associations(language, assets) ++
-      field_errors ++
-      check_reaches(language, assets, fields, defines)
+    errors =
+      define_errors ++
+        asset_errors ++
+        check_associations(language, assets) ++
+        field_errors ++
+        check_reaches(language, assets, fields) ++
+        name_errors(language)
+
+    sort_errors(errors)
   end
 
   @doc """
   Resolves `role` on `asset` to `{target_asset, association}`.
 
-  Associations are tried in source order. The first one whose left or
-  right role equals `role` wins, which is the mal-toolbox field walk.
+  ## Arguments
+
+  `asset` and `role` are binaries. `role` is the far field registered
+  on `asset`: the bracket name on the other side of an association.
+  The near role, the bracket name on `asset` itself, does not match.
+
+  ## Returns
+
+  `{target_asset, association}` for the first matching field in
+  association order, or `nil`. `target_asset` is the asset named by
+  the endpoint whose role equals `role`.
+
+  ## Examples
+
+      iex> left = MAL.Language.endpoint("A", "near", MAL.Language.cardinality(0, nil))
+      iex> right = MAL.Language.endpoint("B", "far", MAL.Language.cardinality(0, nil))
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [],
+      ...>     [],
+      ...>     [MAL.Language.association("Rel", left, right)]
+      ...>   )
+      iex> {target, association} = MAL.Language.Validator.resolve_role(language, "A", "far")
+      iex> {target, association.name}
+      {"B", "Rel"}
+      iex> MAL.Language.Validator.resolve_role(language, "A", "near")
+      nil
+
   """
   @spec resolve_role(Language.t(), String.t(), String.t()) ::
           {String.t(), Association.t()} | nil
@@ -56,6 +101,28 @@ defmodule MAL.Language.Validator do
 
   @doc """
   Resolves `role` using a `field_index/1` result.
+
+  ## Arguments
+
+  `index` is the map returned by `field_index/1`. `asset` and `role`
+  are binaries. `role` is a far field on `asset`.
+
+  ## Returns
+
+  `{target_asset, association}` or `nil`.
+
+  ## Examples
+
+      iex> left = MAL.Language.endpoint("A", "near", MAL.Language.cardinality(0, nil))
+      iex> right = MAL.Language.endpoint("B", "far", MAL.Language.cardinality(0, nil))
+      iex> language = MAL.Language.new([], [], [MAL.Language.association("Rel", left, right)])
+      iex> index = MAL.Language.Validator.field_index(language)
+      iex> {target, _association} = MAL.Language.Validator.lookup(index, "B", "near")
+      iex> target
+      "A"
+      iex> MAL.Language.Validator.lookup(index, "A", "missing")
+      nil
+
   """
   @spec lookup(%{optional(String.t()) => [{String.t(), Association.t()}]}, String.t(), String.t()) ::
           {String.t(), Association.t()} | nil
@@ -68,22 +135,37 @@ defmodule MAL.Language.Validator do
   @doc """
   Lists the far roles registered on each asset, in association order.
 
-  The list entry is `{field, association}`. A self-association contributes
-  both of its far roles.
+  ## Arguments
+
+  `language` is a `MAL.Language` struct.
+
+  ## Returns
+
+  A map from asset name to a list of `{field, association}`. The field
+  is the role on the other side. A self-association contributes both
+  of its roles. The list follows association order.
+
+  ## Examples
+
+      iex> left = MAL.Language.endpoint("A", "near", MAL.Language.cardinality(0, nil))
+      iex> right = MAL.Language.endpoint("B", "far", MAL.Language.cardinality(0, nil))
+      iex> language = MAL.Language.new([], [], [MAL.Language.association("Rel", left, right)])
+      iex> index = MAL.Language.Validator.field_index(language)
+      iex> {hd(index["A"]) |> elem(0), hd(index["B"]) |> elem(0)}
+      {"far", "near"}
+
   """
   @spec field_index(Language.t()) :: %{
           optional(String.t()) => [{String.t(), Association.t()}]
         }
   def field_index(%Language{} = language) do
-    names = language |> Language.assets() |> Enum.map(& &1.name)
-
-    Enum.reduce(names, %{}, fn asset, index ->
-      Enum.reduce(language.associations, index, fn association, index ->
-        index
-        |> add_field(asset, association.left.asset, association.right.role, association)
-        |> add_field(asset, association.right.asset, association.left.role, association)
-      end)
+    language.associations
+    |> Enum.reduce(%{}, fn association, index ->
+      index
+      |> prepend_field(association.left.asset, association.right.role, association)
+      |> prepend_field(association.right.asset, association.left.role, association)
     end)
+    |> Map.new(fn {asset, fields} -> {asset, Enum.reverse(fields)} end)
   end
 
   defp check_defines(defines) do
@@ -99,7 +181,7 @@ defmodule MAL.Language.Validator do
             error =
               error(
                 "define",
-                "Define '#{define.key}' previously defined at line #{prev.span.line}",
+                "Define '#{define.key}' previously defined" <> at_line(prev.span, " at line "),
                 define.span
               )
 
@@ -160,8 +242,8 @@ defmodule MAL.Language.Validator do
         {Map.put(assets, asset.name, asset), errors ++ step_errors(asset)}
 
       %Asset{} = prev ->
-        message = "Asset '#{asset.name}' previously defined at #{prev.span.line}"
-        {assets, errors ++ [error("asset", message, asset.span)]}
+        message = "Asset '#{asset.name}' previously defined" <> at_line(prev.span, " at ")
+        {assets, [error("asset", message, asset.span) | errors]}
     end
   end
 
@@ -173,12 +255,14 @@ defmodule MAL.Language.Validator do
             {errors, Map.put(seen, step.name, step)}
 
           %AttackStep{} = prev ->
-            message = "Attack step '#{step.name}' previously defined at #{prev.span.line}"
-            {errors ++ [error("attack_step", message, step.span)], seen}
+            message =
+              "Attack step '#{step.name}' previously defined" <> at_line(prev.span, " at ")
+
+            {[error("attack_step", message, step.span) | errors], seen}
         end
       end)
 
-    errors
+    Enum.reverse(errors)
   end
 
   defp check_associations(language, assets) do
@@ -191,7 +275,13 @@ defmodule MAL.Language.Validator do
           [error("association", "Left asset '#{left}' is not defined", association.span)]
 
         not Map.has_key?(assets, right) ->
-          [error("association", "Right asset '#{left}' is not defined", association.span)]
+          [
+            error(
+              "association",
+              "Right asset '#{left}' is not defined. The missing asset is '#{right}'.",
+              association.span
+            )
+          ]
 
         true ->
           []
@@ -200,36 +290,34 @@ defmodule MAL.Language.Validator do
   end
 
   defp check_fields(language, assets) do
-    names = language |> Language.assets() |> Enum.map(& &1.name)
-
-    Enum.reduce(names, {%{}, []}, fn asset, {index, errors} ->
-      Enum.reduce(language.associations, {index, errors}, fn association, {index, errors} ->
-        {index, errors} =
-          add_checked_field(
-            index,
-            errors,
-            assets,
-            asset,
-            association.left.asset,
-            association.right.role,
-            association
-          )
-
-        add_checked_field(
+    Enum.reduce(language.associations, {%{}, []}, fn association, {index, errors} ->
+      {index, errors} =
+        consider_field(
           index,
           errors,
           assets,
-          asset,
-          association.right.asset,
-          association.left.role,
+          association.left.asset,
+          association.right.role,
           association
         )
-      end)
+
+      consider_field(
+        index,
+        errors,
+        assets,
+        association.right.asset,
+        association.left.role,
+        association
+      )
+    end)
+    |> then(fn {index, errors} ->
+      {Map.new(index, fn {asset, fields} -> {asset, Enum.reverse(fields)} end),
+       Enum.reverse(errors)}
     end)
   end
 
-  defp add_checked_field(index, errors, assets, asset, endpoint, field, association) do
-    if endpoint == asset and Map.has_key?(assets, asset) do
+  defp consider_field(index, errors, assets, asset, field, association) do
+    if Map.has_key?(assets, asset) do
       classify_field(index, errors, assets, asset, field, association)
     else
       {index, errors}
@@ -241,17 +329,19 @@ defmodule MAL.Language.Validator do
 
     cond do
       previous = previous_field(fields, field) ->
-        message = "Field #{asset}.#{field} previously defined at #{previous.span.line}"
-        {index, errors ++ [error("field", message, association.span)]}
+        message =
+          "Field #{asset}.#{field} previously defined" <> at_line(previous.span, " at ")
+
+        {index, [error("field", message, association.span) | errors]}
 
       step = step_named(assets, asset, field) ->
-        message = "Field #{field} previously defined as an attack step at #{step.span.line}"
-        {index, errors ++ [error("field", message, association.span)]}
+        message =
+          "Field #{field} previously defined as an attack step" <> at_line(step.span, " at ")
+
+        {index, [error("field", message, association.span) | errors]}
 
       true ->
-        updated =
-          Map.update(index, asset, [{field, association}], &(&1 ++ [{field, association}]))
-
+        updated = Map.update(index, asset, [{field, association}], &[{field, association} | &1])
         {updated, errors}
     end
   end
@@ -263,18 +353,15 @@ defmodule MAL.Language.Validator do
     end)
   end
 
-  defp add_field(index, asset, endpoint, field, association) do
-    if endpoint == asset do
-      Map.update(index, asset, [{field, association}], &(&1 ++ [{field, association}]))
-    else
-      index
-    end
+  defp prepend_field(index, asset, field, association) do
+    Map.update(index, asset, [{field, association}], &[{field, association} | &1])
   end
 
-  defp check_reaches(_language, assets, fields, _defines) do
-    Enum.flat_map(assets, fn {_name, asset} ->
-      reach_errors(assets, fields, asset)
-    end)
+  defp check_reaches(language, assets, fields) do
+    language
+    |> Language.assets()
+    |> Enum.uniq_by(& &1.name)
+    |> Enum.flat_map(&reach_errors(assets, fields, &1))
   end
 
   defp reach_errors(assets, fields, asset) do
@@ -294,9 +381,16 @@ defmodule MAL.Language.Validator do
   defp check_reach(assets, fields, asset, step, %Reach{role: role, step: target} = reach) do
     case match_role(Map.get(fields, asset.name, []), role) do
       nil ->
-        message =
-          "Field '#{role}' not defined for asset '#{asset.name}'\n" <>
-            "Line #{step.span.line}: All expressions in reaches ('->') must point to a valid attack step"
+        suffix =
+          case step.span do
+            %{line: line} ->
+              "\nLine #{line}: All expressions in reaches ('->') must point to a valid attack step"
+
+            _ ->
+              ""
+          end
+
+        message = "Field '#{role}' not defined for asset '#{asset.name}'" <> suffix
 
         [error("field", message, reach.span)]
 
@@ -310,13 +404,18 @@ defmodule MAL.Language.Validator do
   end
 
   defp match_role(entries, role) do
-    Enum.find_value(entries, fn {_field, association} ->
-      cond do
-        role == association.left.role -> {association.left.asset, association}
-        role == association.right.role -> {association.right.asset, association}
-        true -> nil
-      end
+    Enum.find_value(entries, fn
+      {^role, association} -> {target_asset(association, role), association}
+      {_field, _association} -> nil
     end)
+  end
+
+  defp target_asset(association, role) do
+    if association.left.role == role do
+      association.left.asset
+    else
+      association.right.asset
+    end
   end
 
   defp step_named(assets, asset_name, step_name) do
@@ -332,6 +431,56 @@ defmodule MAL.Language.Validator do
       "Attack step '#{step}' not defined for asset '#{asset}'",
       span
     )
+  end
+
+  defp name_errors(language) do
+    define_names =
+      Enum.flat_map(language.defines, fn define ->
+        name_error(define.key, define.span)
+      end)
+
+    asset_names =
+      Enum.flat_map(Language.assets(language), fn asset ->
+        name_error(asset.name, asset.span) ++
+          Enum.flat_map(asset.steps, fn step ->
+            name_error(step.name, step.span) ++
+              Enum.flat_map(step.reaches, fn reach ->
+                name_error(reach.role, reach.span) ++ name_error(reach.step, reach.span)
+              end)
+          end)
+      end)
+
+    association_names =
+      Enum.flat_map(language.associations, fn association ->
+        name_error(association.name, association.span) ++
+          endpoint_names(association.left) ++ endpoint_names(association.right)
+      end)
+
+    define_names ++ asset_names ++ association_names
+  end
+
+  defp endpoint_names(endpoint) do
+    name_error(endpoint.asset, endpoint.span) ++ name_error(endpoint.role, endpoint.span)
+  end
+
+  defp name_error(nil, _span), do: []
+
+  defp name_error(name, span) do
+    if Regex.match?(~r/\A[A-Za-z0-9_]+\z/, name) do
+      []
+    else
+      [error("name", "invalid MAL name: #{inspect(name)}", span)]
+    end
+  end
+
+  defp at_line(%{line: line}, prefix), do: prefix <> to_string(line)
+  defp at_line(_span, _prefix), do: ""
+
+  defp sort_errors(errors) do
+    Enum.sort_by(errors, fn
+      %Error{span: nil} -> {0, 0, 0}
+      %Error{span: span} -> {1, span.line, span.column || 0}
+    end)
   end
 
   defp error(construct, message, span) do
