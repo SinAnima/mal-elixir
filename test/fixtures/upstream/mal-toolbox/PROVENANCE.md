@@ -14,6 +14,8 @@ association_lang hashes and does not run Python.
 - association_lang.json sha256: 78a9079ab8586372dcda8031d3d8ad20c66e838de77e05212da78ef39bf61dc6
 - attackstep_inherit.mal sha256: 7d3baa0c454c5ce46b734ec439d5b8bb42e1b41242865938ecc2122b8c0ef869
 - attackstep_override.mal sha256: 3df573c6d79c217958e0e881413eecb30af5484e2bce69457196a46d46492646
+- multiplicity_lang.mal sha256: 86c3bc2db971666e464634fae8acb1d45fd51d0d4121b3463e006c453dad6a84
+- assocChainLang.mal sha256: a0a287141813a517246af8ea09c7b4c1296c50a70e63409731008e6a90e64d73
 
 `attackstep_inherit.mal` and `attackstep_override.mal` are negative
 fixtures. Their compiler YAML is not kept. This library rejects both

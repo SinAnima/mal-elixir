@@ -1,21 +1,27 @@
 defmodule MAL.LivebookTest do
   use ExUnit.Case, async: false
 
-  test "livebooks evaluate" do
+  test "documented elixir examples evaluate" do
+    previous = Code.get_compiler_option(:ignore_module_conflict)
     Code.put_compiler_option(:ignore_module_conflict, true)
 
-    paths = Path.wildcard("docs/**/*.livemd")
-    assert paths != []
+    on_exit(fn ->
+      Code.put_compiler_option(:ignore_module_conflict, previous)
+    end)
 
+    paths =
+      Path.wildcard("docs/**/*.livemd") ++
+        ["README.md" | Path.wildcard("docs/guides/*.md")]
+
+    assert paths != []
     Enum.each(paths, &evaluate!/1)
   end
 
   defp evaluate!(path) do
     cells = elixir_cells(File.read!(path))
-    assert cells != [], "no Elixir cells in #{path}"
 
     Enum.reduce(cells, [], fn {index, source}, binding ->
-      if mix_install?(source) do
+      if skip?(source) do
         binding
       else
         try do
@@ -42,5 +48,7 @@ defmodule MAL.LivebookTest do
     |> Enum.reject(fn {_index, source} -> source == "" end)
   end
 
-  defp mix_install?(source), do: String.contains?(source, "Mix.install")
+  defp skip?(source) do
+    String.contains?(source, "Mix.install") or String.contains?(source, "def deps")
+  end
 end

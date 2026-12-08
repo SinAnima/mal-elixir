@@ -125,7 +125,12 @@ defmodule MAL.LanguageTest do
   end
 
   test "illegal asset names are syntax errors with a location" do
-    for name <- ["asset-name", "asset.name", "asset name", "asset$"] do
+    for {name, column, message} <- [
+          {"asset-name", 16, "invalid character '-' in identifier"},
+          {"asset.name", 16, "invalid character '.' in identifier"},
+          {"asset name", 17, "expected '{' after asset name"},
+          {"asset$", 16, "invalid character '$' in identifier"}
+        ] do
       source = """
       #id: "test-lang"
       #version: "0.0.0"
@@ -136,12 +141,12 @@ defmodule MAL.LanguageTest do
       }
       """
 
-      assert {:error, [%Error{construct: "syntax", span: span}]} =
+      assert {:error, [%Error{construct: "syntax", message: ^message, span: span}]} =
                Language.load_string(source, file: "illegal.mal")
 
       assert span.file == "illegal.mal"
-      assert span.line >= 1
-      assert span.column >= 1
+      assert span.line == 4
+      assert span.column == column
     end
   end
 
@@ -162,43 +167,42 @@ defmodule MAL.LanguageTest do
   end
 
   test "trailing junk is a syntax error" do
-    assert {:error, [%Error{construct: "syntax", span: %{line: line}}]} =
+    assert {:error, [%Error{construct: "syntax", span: %{line: 4, column: 1}}]} =
              Language.load_string("""
              #id: "x"
              #version: "1.0.0"
              category C { asset A { | s } }
              !!!
              """)
-
-    assert line >= 1
   end
 
   test "deferred constructs are reported with file, line, and name" do
     samples = [
-      {"include", ~s(include "other.mal"\n), "include"},
-      {"abstract", "category C {\nabstract asset A { | s }\n}\n", "abstract"},
-      {"extends", "category C {\nasset A { | s }\nasset B extends A { | t }\n}\n", "extends"},
-      {"append", "category C { asset A { | s +> t } }\n", "append"},
-      {"let", "category C { asset A {\nlet x = b\n| s } }\n", "let"},
-      {"info", ~s(category C { asset A user info: "hi" { | s } }\n), "info"},
-      {"defense", "category C { asset A { # encrypted } }\n", "defense"},
-      {"ttc", "category C { asset A { | s [HardAndCertain] } }\n", "ttc"},
-      {"existence", "category C { asset A { E present\n!E absent } }\n", "existence"},
-      {"precondition", "category C { asset A { | s <- t } }\n", "precondition"},
-      {"set", "category C { asset A { | s -> a \\/ b } }\n", "set"},
-      {"transitive", "category C { asset A { | s -> a* } }\n", "transitive"},
-      {"type_filter", "category C { asset A { | s -> a[T].b } }\n", "type_filter"},
-      {"action", "category C { asset A { | action s } }\n", "action"},
-      {"effect", "category C { asset A { | effect s } }\n", "effect"},
-      {"causal", "category C { asset A { | s A> t } }\n", "causal"},
-      {"causal_remove", "category C { asset A { | s R> t } }\n", "causal"},
-      {"detector", "category C { asset A { | s ! det.name } }\n", "detector"},
-      {"tag", "category C { asset A { | s @tag } }\n", "tag"},
-      {"cia", "category C { asset A { | s {C,I,A} } }\n", "cia"},
-      {"collect", "category C { asset A { | s -> a.b.c } }\n", "collect"}
+      {"include", ~s(include "other.mal"\n), "include", 3, 1},
+      {"abstract", "category C {\nabstract asset A { | s }\n}\n", "abstract", 4, 1},
+      {"extends", "category C {\nasset A { | s }\nasset B extends A { | t }\n}\n", "extends", 5,
+       9},
+      {"append", "category C { asset A { | s +> t } }\n", "append", 3, 28},
+      {"let", "category C { asset A {\nlet x = b\n| s } }\n", "let", 4, 1},
+      {"info", ~s(category C { asset A user info: "hi" { | s } }\n), "info", 3, 22},
+      {"defense", "category C { asset A { # encrypted } }\n", "defense", 3, 24},
+      {"ttc", "category C { asset A { | s [HardAndCertain] } }\n", "ttc", 3, 28},
+      {"existence", "category C { asset A { E present\n!E absent } }\n", "existence", 3, 24},
+      {"precondition", "category C { asset A { | s <- t } }\n", "precondition", 3, 28},
+      {"set", "category C { asset A { | s -> a \\/ b } }\n", "set", 3, 31},
+      {"transitive", "category C { asset A { | s -> a* } }\n", "transitive", 3, 31},
+      {"type_filter", "category C { asset A { | s -> a[T].b } }\n", "type_filter", 3, 31},
+      {"action", "category C { asset A { | action s } }\n", "action", 3, 26},
+      {"effect", "category C { asset A { | effect s } }\n", "effect", 3, 26},
+      {"causal", "category C { asset A { | s A> t } }\n", "causal", 3, 28},
+      {"causal_remove", "category C { asset A { | s R> t } }\n", "causal", 3, 28},
+      {"detector", "category C { asset A { | s ! det.name } }\n", "detector", 3, 39},
+      {"tag", "category C { asset A { | s @tag } }\n", "tag", 3, 32},
+      {"cia", "category C { asset A { | s {C,I,A} } }\n", "cia", 3, 35},
+      {"collect", "category C { asset A { | s -> a.b.c } }\n", "collect", 3, 31}
     ]
 
-    for {label, body, construct} <- samples do
+    for {label, body, construct, line, column} <- samples do
       source = ~s(#id: "x"\n#version: "1.0.0"\n) <> body
 
       assert {:error, errors} = Language.load_string(source, file: label <> ".mal"),
@@ -206,7 +210,7 @@ defmodule MAL.LanguageTest do
 
       assert Enum.any?(errors, fn error ->
                error.construct == construct and error.span.file == label <> ".mal" and
-                 error.span.line >= 1
+                 error.span.line == line and error.span.column == column
              end),
              label
     end
@@ -224,7 +228,12 @@ defmodule MAL.LanguageTest do
   end
 
   test "association endpoints, duplicate steps, and missing fields use the compiler text" do
-    assert {:error, [%Error{message: "Right asset 'A' is not defined"}]} =
+    assert {:error,
+            [
+              %Error{
+                message: "Right asset 'A' is not defined. The missing asset is 'Missing'."
+              }
+            ]} =
              Language.load_string("""
              #id: "x"
              #version: "1.0.0"
@@ -292,12 +301,14 @@ defmodule MAL.LanguageTest do
         []
       )
 
+    assert {:ok, ^language} = Language.validate(language)
     assert {:ok, "hand"} = Language.fetch_define(language, "id")
     assert :error = Language.fetch_asset(language, "missing")
+    assert :error = Language.fetch_define(language, "missing")
     assert Language.project(language).assets["A"]["s"].type == "or"
   end
 
-  test "comments and string escapes round-trip" do
+  test "comments and raw string text are kept" do
     assert {:ok, language} =
              Language.load_string("""
              // leading
@@ -305,10 +316,378 @@ defmodule MAL.LanguageTest do
                 comment */
              #id: "a\\"b"
              #version: "1.0.0"
+             #note: "a\\nb\\t\\q"
              category C { asset A { | s } }
              """)
 
-    assert {:ok, "a\"b"} = Language.fetch_define(language, "id")
+    assert {:ok, "a\\\"b"} = Language.fetch_define(language, "id")
+    assert {:ok, "a\\nb\\t\\q"} = Language.fetch_define(language, "note")
+  end
+
+  test "a duplicate asset with an association does not invent a field error" do
+    assert {:error, [%Error{construct: "asset", message: "Asset 'A' previously defined at 4"}]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+                 asset A { | s }
+                 asset A { | s }
+                 asset B { | t }
+             }
+             associations { A [a] * <-- L --> * [b] B }
+             """)
+  end
+
+  test "constructor-built languages validate without spans" do
+    duplicate =
+      Language.new(
+        [Language.define("id", "x"), Language.define("version", "1.0.0")],
+        [
+          Language.category("C", [
+            Language.asset("A", [
+              Language.attack_step("s", :or, []),
+              Language.attack_step("s", :or, [])
+            ])
+          ])
+        ],
+        []
+      )
+
+    assert {:error,
+            [%Error{construct: "attack_step", message: "Attack step 's' previously defined"}]} =
+             Language.validate(duplicate)
+
+    unresolved =
+      Language.new(
+        [Language.define("id", "x"), Language.define("version", "1.0.0")],
+        [
+          Language.category("C", [
+            Language.asset("A", [Language.attack_step("s", :or, [Language.reach("q.z")])])
+          ])
+        ],
+        []
+      )
+
+    assert {:error, [%Error{construct: "field"}]} = Language.validate(unresolved)
+  end
+
+  test "reach errors stay in source order" do
+    assets = Enum.map_join(1..40, "\n", fn i -> "    asset A#{i} { | s -> missing }" end)
+
+    assert {:error, errors} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+             #{assets}
+             }
+             """)
+
+    assert Enum.map(errors, & &1.span.line) == Enum.to_list(4..43)
+  end
+
+  test "a missing file is a tagged error" do
+    assert {:error, [%Error{construct: "file", span: nil, message: message}]} =
+             Language.load("nope.mal")
+
+    assert message =~ "nope.mal"
+  end
+
+  test "a source over the byte limit is not parsed" do
+    assert {:error, [%Error{construct: "limit"}]} =
+             Language.load_string("abcd", max_bytes: 3)
+
+    assert {:error, [%Error{construct: "limit"}]} =
+             Language.load(@association, max_bytes: 10)
+  end
+
+  test "parse errors skip later semantic checks" do
+    assert {:error, errors} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+             abstract asset A { | s -> missing }
+             }
+             """)
+
+    assert Enum.map(errors, & &1.construct) == ["abstract"]
+  end
+
+  test "forward references resolve" do
+    assert {:ok, language} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset Early {
+                 | go -> next, far.step
+                 | next
+               }
+               asset Later { | step }
+             }
+             associations { Early [near] * <-- Rel --> * [far] Later }
+             """)
+
+    {:ok, early} = Language.fetch_asset(language, "Early")
+    [go, _next] = Language.steps(early)
+    assert Enum.map(go.reaches, &{&1.role, &1.step}) == [{nil, "next"}, {"far", "step"}]
+  end
+
+  test "a self-association reach uses both far roles" do
+    assert {:ok, language} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C { asset A { | s -> x.s, y.s } }
+             associations { A [x] * <-- S --> * [y] A }
+             """)
+
+    reaches = language |> Language.project() |> Map.fetch!(:assets) |> Map.fetch!("A")
+    assert Enum.map(reaches["s"].reaches, & &1.field) == ["x", "y"]
+  end
+
+  test "a near-role reach does not resolve to the same asset" do
+    assert {:error, [%Error{construct: "field", message: message}]} =
+             Language.load_string("""
+             #id: "near"
+             #version: "1.0.0"
+             category C {
+               asset A { | s -> a.s }
+               asset B { | t }
+             }
+             associations { A [a] * <-- L --> * [b] B }
+             """)
+
+    assert message =~ "Field 'a' not defined for asset 'A'"
+  end
+
+  test "an all-digit asset name loads" do
+    assert {:ok, language} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C { asset 123 { | s } }
+             """)
+
+    assert {:ok, _asset} = Language.fetch_asset(language, "123")
+  end
+
+  test "steps named action or effect are syntax errors" do
+    assert {:error, [%Error{construct: "syntax", message: "expected identifier", span: span}]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A {
+                 | action
+               }
+             }
+             """)
+
+    assert span.line == 6
+  end
+
+  test "a field that repeats an attack step is rejected" do
+    assert {:error, [%Error{construct: "field", message: message}]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A { | s }
+               asset B { | t }
+             }
+             associations { A [x] * <-- Rel --> * [s] B }
+             """)
+
+    assert message =~ "Field s previously defined as an attack step"
+  end
+
+  test "a repeated far field is rejected" do
+    assert {:error, [%Error{construct: "field", message: message}]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A { | s }
+               asset B { | t }
+             }
+             associations {
+               A [x] * <-- L --> * [b] B
+               A [y] * <-- M --> * [b] B
+             }
+             """)
+
+    assert message =~ "Field A.b previously defined"
+  end
+
+  test "a cardinality with min greater than max is kept" do
+    assert {:ok, language} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A { | s }
+               asset B { | t }
+             }
+             associations { A [a] 5..2 <-- Rel --> * [b] B }
+             """)
+
+    [association] = Language.associations(language)
+    assert association.left.cardinality.min == 5
+    assert association.left.cardinality.max == 2
+  end
+
+  test "multiplicity_lang and assocChainLang fail on deferred constructs" do
+    assert {:error, errors} =
+             Language.load("test/fixtures/upstream/mal-toolbox/multiplicity_lang.mal")
+
+    assert Enum.any?(errors, &(&1.construct == "syntax"))
+
+    assert {:error, errors} =
+             Language.load("test/fixtures/upstream/mal-toolbox/assocChainLang.mal")
+
+    assert Enum.any?(errors, &(&1.construct == "collect"))
+  end
+
+  test "the derived file differs from exampleLang only by the documented edits" do
+    upstream = File.read!(@example)
+
+    expected =
+      upstream
+      |> String.replace(
+        " * limitations under the License.\n */\n",
+        """
+         * limitations under the License.
+         *
+         * Derived from exampleLang.mal for the Stage 01 subset.
+         * The defense step (# encrypted) and the time-to-compromise
+         * annotation ([HardAndCertain]) were removed. This file is not a
+         * verbatim copy of the upstream source.
+         */
+        """
+      )
+      |> String.replace("| crack [HardAndCertain]\n", "| crack\n")
+      |> String.replace(
+        "\n\n        # encrypted\n            -> useUnencrypted\n",
+        "\n"
+      )
+
+    expected = if String.ends_with?(expected, "\n"), do: expected, else: expected <> "\n"
+    assert File.read!(@derived) == expected
+  end
+
+  test "the dsl rejects misplaced declarations and bad names" do
+    assert_raise CompileError, ~r/asset\/2 must be inside category\/2/, fn ->
+      defmodule OutsideAsset do
+        use MAL.Language
+
+        asset "Lost" do
+        end
+      end
+    end
+
+    assert_raise CompileError, ~r/step\/3 must be inside asset\/2/, fn ->
+      defmodule OutsideStep do
+        use MAL.Language
+
+        step "s", :or
+      end
+    end
+
+    assert_raise CompileError, ~r/reaches\/1 must be inside step\/3/, fn ->
+      defmodule OutsideReach do
+        use MAL.Language
+
+        reaches "t"
+      end
+    end
+
+    assert_raise CompileError, ~r/invalid MAL name/, fn ->
+      defmodule BadName do
+        use MAL.Language
+
+        define id: "x", version: "1.0.0"
+
+        category "C" do
+          asset "asset-name" do
+            step "s", :or
+          end
+        end
+      end
+    end
+
+    assert_raise ArgumentError, ~r/attack step kind/, fn ->
+      defmodule BadKind do
+        use MAL.Language
+
+        define id: "x", version: "1.0.0"
+
+        category "C" do
+          asset "A" do
+            step "s", :not_a_kind
+          end
+        end
+      end
+    end
+
+    assert_raise ArgumentError, ~r/invalid association cardinality/, fn ->
+      defmodule BadCard do
+        use MAL.Language
+
+        association "Rel", {"A", "a", :nope}, {"B", "b", :star}
+      end
+    end
+
+    assert_raise CompileError, ~r/role\.step/, fn ->
+      defmodule BadReach do
+        use MAL.Language
+
+        define id: "x", version: "1.0.0"
+
+        category "C" do
+          asset "A" do
+            step "s", :or, reaches: ["a.b.c"]
+          end
+        end
+      end
+    end
+
+    defmodule AtomReach do
+      use MAL.Language
+
+      define id: "x", version: "1.0.0"
+
+      category "C" do
+        asset "A" do
+          step "s", :or, reaches: [:t]
+          step "t", :or
+        end
+      end
+    end
+
+    assert {:ok, language} = Language.validate(AtomReach.language())
+    {:ok, asset} = Language.fetch_asset(language, "A")
+    assert hd(Language.steps(asset)).reaches |> hd() |> Map.fetch!(:step) == "t"
+
+    assert_raise CompileError, ~r/missing-define\.ex/, fn ->
+      Code.compile_string(
+        """
+        defmodule MissingDefine do
+          use MAL.Language
+
+          category "C" do
+          end
+        end
+        """,
+        "missing-define.ex"
+      )
+    end
+  end
+
+  test "project requires id and version" do
+    language = Language.new([], [], [])
+    assert_raise ArgumentError, ~r/no #id define/, fn -> Language.project(language) end
   end
 
   defp block_source do
