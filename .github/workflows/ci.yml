@@ -1,5 +1,8 @@
 name: CI
 
+# Linux Elixir/OTP matrix. Keep it aligned with
+# `.github/workflows/release.yml` and with `elixir: "~> 1.17"` in mix.exs.
+
 on:
   push:
   pull_request:

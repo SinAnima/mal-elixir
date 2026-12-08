@@ -1,0 +1,119 @@
+name: Release
+
+# On a vX.Y.Z tag, run the Linux Elixir/OTP matrix, then publish to Hex.
+# The tag must equal v{mix.exs version}. HEX_API_KEY must be able to
+# publish the `mal` package.
+#
+# Keep the matrix aligned with `.github/workflows/ci.yml`.
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test (${{ matrix.elixir }}/OTP ${{ matrix.otp }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - elixir: "1.20"
+            otp: "28"
+          - elixir: "1.19"
+            otp: "28"
+          - elixir: "1.18"
+            otp: "27"
+          - elixir: "1.17"
+            otp: "26"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
+
+      - name: Dependencies
+        run: mix deps.get
+
+      # Keep this list aligned with `ci/1` in mix.exs and with ci.yml.
+      - name: Compile
+        run: mix compile --warnings-as-errors
+
+      - name: Format
+        run: mix format --check-formatted
+
+      - name: Credo
+        run: mix credo --strict
+
+      - name: Doctor
+        run: mix doctor
+
+      - name: Tests
+        run: mix test --cover
+
+      - name: Docs
+        run: mix docs --warnings-as-errors
+
+  publish:
+    name: Publish
+    needs: test
+    if: github.repository == 'SinAnima/mal-elixir'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.20"
+
+      - name: Dependencies
+        run: mix deps.get
+
+      - name: Tag matches mix.exs
+        run: |
+          mix compile
+          version="${GITHUB_REF_NAME#v}"
+          mix_version="$(mix eval 'IO.write(Mix.Project.config()[:version])' | awk 'NF { line = $0 } END { printf "%s", line }')"
+          if [ "$version" != "$mix_version" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match mix.exs version ${mix_version}"
+            exit 1
+          fi
+
+      - name: Doctor
+        run: mix doctor
+
+      - name: Docs
+        run: mix docs --warnings-as-errors
+
+      - name: Release notes
+        run: |
+          notes="${RUNNER_TEMP}/release-notes.md"
+          awk 'BEGIN {emit = 0} /^## / {emit++; if (emit == 2) exit} emit >= 1 {print}' CHANGELOG.md > "$notes"
+          if grep -q 'unreleased' "$notes"; then
+            echo "CHANGELOG section still says unreleased"
+            exit 1
+          fi
+          echo "NOTES_FILE=${notes}" >> "$GITHUB_ENV"
+
+      - name: GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: ${{ env.NOTES_FILE }}
+
+      - name: Publish to Hex.pm
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: mix hex.publish --yes

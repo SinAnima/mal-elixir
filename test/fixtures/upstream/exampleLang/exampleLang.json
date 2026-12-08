@@ -1,0 +1,411 @@
+{
+    "metadata": {
+        "version": "2.0.0",
+        "id": "exampleLang"
+    },
+    "Machine": {
+        "name": "Machine",
+        "associations": {
+            "networks": {
+                "name": "Communication",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "parties",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Network",
+                    "fieldname": "networks",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "storesCreds": {
+                "name": "Storage",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "storedOn",
+                    "min": 0,
+                    "max": 1
+                },
+                "right": {
+                    "asset": "Credentials",
+                    "fieldname": "storesCreds",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "authCreds": {
+                "name": "Access",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "authenticates",
+                    "min": 0,
+                    "max": 1
+                },
+                "right": {
+                    "asset": "Credentials",
+                    "fieldname": "authCreds",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "connect": {
+                "name": "connect",
+                "type": "or",
+                "asset": "Machine",
+                "ttc": null,
+                "own_children": {
+                    "Machine:authCompromise": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Network:communicate": [
+                        {
+                            "Communication": {
+                                "fieldname": "networks",
+                                "asset type": "Network"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "authenticate": {
+                "name": "authenticate",
+                "type": "or",
+                "asset": "Machine",
+                "ttc": null,
+                "own_children": {
+                    "Machine:authCompromise": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Credentials:use": [
+                        {
+                            "Access": {
+                                "fieldname": "authCreds",
+                                "asset type": "Credentials"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "authCompromise": {
+                "name": "authCompromise",
+                "type": "and",
+                "asset": "Machine",
+                "ttc": null,
+                "own_children": {
+                    "Machine:compromise": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Machine:connect": [
+                        null
+                    ],
+                    "Machine:authenticate": [
+                        null
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "compromise": {
+                "name": "compromise",
+                "type": "or",
+                "asset": "Machine",
+                "ttc": null,
+                "own_children": {
+                    "Credentials:access": [
+                        {
+                            "Storage": {
+                                "fieldname": "storesCreds",
+                                "asset type": "Credentials"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "Network:communicate": [
+                        {
+                            "Communication": {
+                                "fieldname": "networks",
+                                "asset type": "Network"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "Machine:authCompromise": [
+                        null
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Credentials": {
+        "name": "Credentials",
+        "associations": {
+            "storedOn": {
+                "name": "Storage",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "storedOn",
+                    "min": 0,
+                    "max": 1
+                },
+                "right": {
+                    "asset": "Credentials",
+                    "fieldname": "storesCreds",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "authenticates": {
+                "name": "Access",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "authenticates",
+                    "min": 0,
+                    "max": 1
+                },
+                "right": {
+                    "asset": "Credentials",
+                    "fieldname": "authCreds",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "access": {
+                "name": "access",
+                "type": "or",
+                "asset": "Credentials",
+                "ttc": null,
+                "own_children": {
+                    "Credentials:useUnencrypted": [
+                        null
+                    ],
+                    "Credentials:crack": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Machine:compromise": [
+                        {
+                            "Storage": {
+                                "fieldname": "storedOn",
+                                "asset type": "Machine"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "useUnencrypted": {
+                "name": "useUnencrypted",
+                "type": "and",
+                "asset": "Credentials",
+                "ttc": null,
+                "own_children": {
+                    "Credentials:use": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Credentials:access": [
+                        null
+                    ],
+                    "Credentials:encrypted": [
+                        null
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "crack": {
+                "name": "crack",
+                "type": "or",
+                "asset": "Credentials",
+                "ttc": {
+                    "type": "function",
+                    "name": "HardAndCertain",
+                    "arguments": []
+                },
+                "own_children": {
+                    "Credentials:use": [
+                        null
+                    ]
+                },
+                "own_parents": {
+                    "Credentials:access": [
+                        null
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "use": {
+                "name": "use",
+                "type": "or",
+                "asset": "Credentials",
+                "ttc": null,
+                "own_children": {
+                    "Machine:authenticate": [
+                        {
+                            "Access": {
+                                "fieldname": "authenticates",
+                                "asset type": "Machine"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "Credentials:useUnencrypted": [
+                        null
+                    ],
+                    "Credentials:crack": [
+                        null
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "encrypted": {
+                "name": "encrypted",
+                "type": "defense",
+                "asset": "Credentials",
+                "ttc": null,
+                "own_children": {
+                    "Credentials:useUnencrypted": [
+                        null
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Network": {
+        "name": "Network",
+        "associations": {
+            "parties": {
+                "name": "Communication",
+                "info": {},
+                "left": {
+                    "asset": "Machine",
+                    "fieldname": "parties",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Network",
+                    "fieldname": "networks",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "communicate": {
+                "name": "communicate",
+                "type": "or",
+                "asset": "Network",
+                "ttc": null,
+                "own_children": {
+                    "Machine:connect": [
+                        {
+                            "Communication": {
+                                "fieldname": "parties",
+                                "asset type": "Machine"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "Machine:compromise": [
+                        {
+                            "Communication": {
+                                "fieldname": "parties",
+                                "asset type": "Machine"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

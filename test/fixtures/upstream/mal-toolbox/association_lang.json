@@ -1,0 +1,594 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test-associations"
+    },
+    "AssetA": {
+        "name": "AssetA",
+        "associations": {
+            "c_of_A": {
+                "name": "AssocAC",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "a",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_A",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b_of_A": {
+                "name": "AssocAB",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "a",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_A",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "attackC": {
+                "name": "attackC",
+                "type": "or",
+                "asset": "AssetA",
+                "ttc": null,
+                "own_children": {
+                    "AssetC:hack": [
+                        {
+                            "AssocAC": {
+                                "fieldname": "c_of_A",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackB": {
+                "name": "attackB",
+                "type": "or",
+                "asset": "AssetA",
+                "ttc": null,
+                "own_children": {
+                    "AssetB:hack": [
+                        {
+                            "AssocAB": {
+                                "fieldname": "b_of_A",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "AssetB": {
+        "name": "AssetB",
+        "associations": {
+            "c_of_B": {
+                "name": "AssocBC",
+                "info": {},
+                "left": {
+                    "asset": "AssetB",
+                    "fieldname": "b",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_B",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "a": {
+                "name": "AssocAB",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "a",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_A",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b_of_B": {
+                "name": "AssocBB",
+                "info": {},
+                "left": {
+                    "asset": "AssetB",
+                    "fieldname": "b",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_B",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b": {
+                "name": "AssocBB",
+                "info": {},
+                "left": {
+                    "asset": "AssetB",
+                    "fieldname": "b",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_B",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "c": {
+                "name": "AssocCB",
+                "info": {},
+                "left": {
+                    "asset": "AssetC",
+                    "fieldname": "c",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_C",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "d": {
+                "name": "AssocDB",
+                "info": {},
+                "left": {
+                    "asset": "AssetD",
+                    "fieldname": "d",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_D",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "hack": {
+                "name": "hack",
+                "type": "or",
+                "asset": "AssetB",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "AssetA:attackB": [
+                        {
+                            "AssocAB": {
+                                "fieldname": "a",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetB:attackB": [
+                        {
+                            "AssocBB": {
+                                "fieldname": "b",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetC:attackB": [
+                        {
+                            "AssocCB": {
+                                "fieldname": "c",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetD:attackB": [
+                        {
+                            "AssocDB": {
+                                "fieldname": "d",
+                                "asset type": "AssetD"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackC": {
+                "name": "attackC",
+                "type": "or",
+                "asset": "AssetB",
+                "ttc": null,
+                "own_children": {
+                    "AssetC:hack": [
+                        {
+                            "AssocBC": {
+                                "fieldname": "c_of_B",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackB": {
+                "name": "attackB",
+                "type": "or",
+                "asset": "AssetB",
+                "ttc": null,
+                "own_children": {
+                    "AssetB:hack": [
+                        {
+                            "AssocBB": {
+                                "fieldname": "b_of_B",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "AssetC": {
+        "name": "AssetC",
+        "associations": {
+            "a": {
+                "name": "AssocAC",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "a",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_A",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b": {
+                "name": "AssocBC",
+                "info": {},
+                "left": {
+                    "asset": "AssetB",
+                    "fieldname": "b",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_B",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "c_of_C": {
+                "name": "AssocCC",
+                "info": {},
+                "left": {
+                    "asset": "AssetC",
+                    "fieldname": "c",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_C",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "c": {
+                "name": "AssocCC",
+                "info": {},
+                "left": {
+                    "asset": "AssetC",
+                    "fieldname": "c",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_C",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "d": {
+                "name": "AssocDC",
+                "info": {},
+                "left": {
+                    "asset": "AssetD",
+                    "fieldname": "d",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_D",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b_of_C": {
+                "name": "AssocCB",
+                "info": {},
+                "left": {
+                    "asset": "AssetC",
+                    "fieldname": "c",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_C",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "hack": {
+                "name": "hack",
+                "type": "or",
+                "asset": "AssetC",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "AssetA:attackC": [
+                        {
+                            "AssocAC": {
+                                "fieldname": "a",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetB:attackC": [
+                        {
+                            "AssocBC": {
+                                "fieldname": "b",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetC:attackC": [
+                        {
+                            "AssocCC": {
+                                "fieldname": "c",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetD:attackC": [
+                        {
+                            "AssocDC": {
+                                "fieldname": "d",
+                                "asset type": "AssetD"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackC": {
+                "name": "attackC",
+                "type": "or",
+                "asset": "AssetC",
+                "ttc": null,
+                "own_children": {
+                    "AssetC:hack": [
+                        {
+                            "AssocCC": {
+                                "fieldname": "c_of_C",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackB": {
+                "name": "attackB",
+                "type": "or",
+                "asset": "AssetC",
+                "ttc": null,
+                "own_children": {
+                    "AssetB:hack": [
+                        {
+                            "AssocCB": {
+                                "fieldname": "b_of_C",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "AssetD": {
+        "name": "AssetD",
+        "associations": {
+            "c_of_D": {
+                "name": "AssocDC",
+                "info": {},
+                "left": {
+                    "asset": "AssetD",
+                    "fieldname": "d",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetC",
+                    "fieldname": "c_of_D",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "b_of_D": {
+                "name": "AssocDB",
+                "info": {},
+                "left": {
+                    "asset": "AssetD",
+                    "fieldname": "d",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "b_of_D",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "attackC": {
+                "name": "attackC",
+                "type": "or",
+                "asset": "AssetD",
+                "ttc": null,
+                "own_children": {
+                    "AssetC:hack": [
+                        {
+                            "AssocDC": {
+                                "fieldname": "c_of_D",
+                                "asset type": "AssetC"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "attackB": {
+                "name": "attackB",
+                "type": "or",
+                "asset": "AssetD",
+                "ttc": null,
+                "own_children": {
+                    "AssetB:hack": [
+                        {
+                            "AssocDB": {
+                                "fieldname": "b_of_D",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

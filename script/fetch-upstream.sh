@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the Stage 00 pins recorded in UPSTREAM.md.
+# Fetch the Stage 00 pins recorded in docs/UPSTREAM.md.
 # Checkouts live in upstream/ and are gitignored. This script does not
 # vendor those trees into the MAL package.
 

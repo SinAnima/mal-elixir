@@ -1,0 +1,134 @@
+# Declaring a language
+
+This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then reads an error.
+
+The install below fetches `mal` 0.1.0 from Hex. In this repository, before that publish, replace the dependency with `{:mal, path: Path.expand("../..", __DIR__)}` and pass `lockfile: Path.expand("../../mix.lock", __DIR__)`. Livebook ships Hex 2.7, which aborts a fetch when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of the install.
+
+```elixir
+hex_home = Path.join(System.tmp_dir!(), "mal-livebook-hex")
+File.mkdir_p!(hex_home)
+System.put_env("HEX_HOME", hex_home)
+System.delete_env("HEX_API_KEY")
+
+Mix.install([
+  {:mal, "~> 0.1.0"}
+])
+```
+
+## The language
+
+```elixir
+defmodule Examples.ExampleLang do
+  use MAL.Language
+
+  define id: "exampleLang", version: "2.0.0"
+
+  category "System" do
+    asset "Machine" do
+      step "connect", :or, reaches: ["authCompromise"]
+      step "authenticate", :or, reaches: ["authCompromise"]
+      step "authCompromise", :and, reaches: ["compromise"]
+      step "compromise", :or, reaches: ["storesCreds.access", "networks.communicate"]
+    end
+
+    asset "Credentials" do
+      step "access", :or, reaches: ["useUnencrypted", "crack"]
+      step "useUnencrypted", :and, reaches: ["use"]
+      step "crack", :or, reaches: ["use"]
+      step "use", :or, reaches: ["authenticates.authenticate"]
+    end
+
+    asset "Network" do
+      step "communicate", :or, reaches: ["parties.connect"]
+    end
+  end
+
+  association "Communication",
+              {"Machine", "parties", :star},
+              {"Network", "networks", :star}
+
+  association "Storage",
+              {"Machine", "storedOn", {0, 1}},
+              {"Credentials", "storesCreds", :star}
+
+  association "Access",
+              {"Machine", "authenticates", {0, 1}},
+              {"Credentials", "authCreds", :star}
+end
+```
+
+## Reading it
+
+`authCompromise` is AND. `Network` is present. `storesCreds` is the far role from Machine to Credentials.
+
+```elixir
+language = Examples.ExampleLang.language()
+{:ok, "exampleLang"} = MAL.Language.fetch_define(language, "id")
+{:ok, network} = MAL.Language.fetch_asset(language, "Network")
+["communicate"] = Enum.map(MAL.Language.steps(network), & &1.name)
+{:ok, machine} = MAL.Language.fetch_asset(language, "Machine")
+auth = Enum.find(MAL.Language.steps(machine), &(&1.name == "authCompromise"))
+:and = auth.kind
+["Communication", "Storage", "Access"] = Enum.map(MAL.Language.associations(language), & &1.name)
+```
+
+## Constructors
+
+The same structs can be built without a module. `validate/1` checks them.
+
+```elixir
+built =
+  MAL.Language.new(
+    [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+    [
+      MAL.Language.category("System", [
+        MAL.Language.asset("Machine", [
+          MAL.Language.attack_step("connect", :or, [MAL.Language.reach("compromise")]),
+          MAL.Language.attack_step("compromise", :or, [])
+        ])
+      ])
+    ],
+    []
+  )
+
+{:ok, built} = MAL.Language.validate(built)
+"demo" = MAL.Language.project(built).id
+[%{key: "id", value: "demo"}, %{key: "version", value: "1.0.0"}] =
+  MAL.Language.normalize(built).defines
+```
+
+## Load errors
+
+A missing path is construct `file` and has no span. A source over `:max_bytes` is construct `limit` and is not parsed. The default limit is 10_485_760 bytes.
+
+```elixir
+{:error, [missing]} = MAL.Language.load("no-such-language.mal")
+"file" = missing.construct
+true = is_nil(missing.span)
+
+{:error, [limit]} = MAL.Language.load_string("abcd", max_bytes: 3)
+"limit" = limit.construct
+```
+
+## An error
+
+`[HardAndCertain]` is a time-to-compromise annotation. The error names the construct and the line.
+
+```elixir
+{:error, [error]} =
+  MAL.Language.load_string("""
+  #id: "demo"
+  #version: "1.0.0"
+
+  category System {
+    asset Credentials {
+      | crack
+        [HardAndCertain]
+    }
+  }
+  """)
+
+"ttc" = error.construct
+true = is_binary(error.message)
+true = error.span.line >= 1
+```

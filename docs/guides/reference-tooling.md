@@ -12,7 +12,7 @@ From the repository root, with network access:
 ./script/fetch-upstream.sh
 ```
 
-The script clones the commits listed in `UPSTREAM.md` into `upstream/` and checks that each `HEAD` matches the pin. `upstream/` is gitignored. Re-running the script fetches the same SHAs. It does not move the pins forward.
+The script clones the commits listed in `../UPSTREAM.md` into `upstream/` and checks that each `HEAD` matches the pin. `upstream/` is gitignored. Re-running the script fetches the same SHAs. It does not move the pins forward.
 
 ## Compile the exampleLang fixture
 
@@ -22,7 +22,7 @@ Python 3.12 is enough. The script creates `.cache/mal-toolbox-venv` if `maltoolb
 ./script/generate-fixtures.sh
 ```
 
-The script copies `upstream/exampleLang/src/main/mal/exampleLang.mal` to `test/fixtures/upstream/exampleLang/exampleLang.mal` and writes `exampleLang.yml` plus `PROVENANCE.md`. Commit those three files together if you regenerate them. `mix test` fails when the MAL or YAML bytes diverge from the hashes in `test/mal_test.exs`.
+The script copies `upstream/exampleLang/src/main/mal/exampleLang.mal` to `test/fixtures/upstream/exampleLang/exampleLang.mal` and writes `exampleLang.yml`, `exampleLang.json`, and `PROVENANCE.md`. It also copies `association_lang.mal`, `attackstep_inherit.mal`, and `attackstep_override.mal` from mal-toolbox `tests/testdata/` and compiles `association_lang` to YAML and JSON. Commit the fixture files together if you regenerate them. `mix test` fails when the checked hashes diverge.
 
 Equivalent command, once the venv exists:
 
@@ -36,17 +36,16 @@ The output extension must be `.yml`, `.yaml`, `.json`, or `.mar`. A file without
 
 ## Other compiles already recorded
 
-These were run with the same venv on 2026-12-07. Their YAML was not kept.
+`association_lang.mal` is the Stage 01 acceptance language. Its compiler output is checked in beside the source.
+
+coreLang was compiled with the same venv on 2026-12-07. The YAML was not kept.
 
 ```shell
-.cache/mal-toolbox-venv/bin/maltoolbox compile \
-  upstream/mal-toolbox/tests/testdata/association_lang.mal /tmp/association_lang.yml
-
 .cache/mal-toolbox-venv/bin/maltoolbox compile \
   upstream/coreLang/src/main/mal/main.mal /tmp/corelang.yml
 ```
 
-`association_lang.mal` is the Stage 01 acceptance language. `main.mal` is the coreLang `v1.0.0` entry point. Compiling `coreLang.mal` by itself fails because that fragment has no `#id` define.
+`main.mal` is the coreLang `v1.0.0` entry point. Compiling `coreLang.mal` by itself fails because that fragment has no `#id` define.
 
 ## What this does not do
 
