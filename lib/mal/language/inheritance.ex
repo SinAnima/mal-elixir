@@ -1,0 +1,149 @@
+defmodule MAL.Language.Inheritance do
+  @moduledoc false
+
+  alias MAL.Language
+  alias MAL.Language.Error
+
+  @doc false
+  @spec resolve(Language.t()) :: {:ok, Language.t()} | {:error, [Error.t()]}
+  def resolve(%Language{} = language) do
+    listed = Language.assets(language)
+    names = Enum.map(listed, & &1.name)
+
+    if length(names) != length(Enum.uniq(names)) do
+      {:ok, language}
+    else
+      assets = Map.new(listed, &{&1.name, &1})
+
+      case resolve_all(assets) do
+        {:ok, resolved} -> {:ok, put_assets(language, resolved)}
+        {:error, errors} -> {:error, errors}
+      end
+    end
+  end
+
+  defp resolve_all(assets) do
+    Enum.reduce_while(Map.keys(assets), {:ok, %{}}, fn name, {:ok, memo} ->
+      case resolve_one(name, assets, memo, []) do
+        {:ok, memo} -> {:cont, {:ok, memo}}
+        {:error, errors} -> {:halt, {:error, errors}}
+      end
+    end)
+  end
+
+  defp resolve_one(name, assets, memo, stack) do
+    cond do
+      Map.has_key?(memo, name) ->
+        {:ok, memo}
+
+      name in stack ->
+        {:error, [cycle_error(assets, name)]}
+
+      true ->
+        asset = Map.fetch!(assets, name)
+
+        case asset.parent do
+          nil ->
+            {:ok, Map.put(memo, name, asset)}
+
+          parent ->
+            resolve_parent(asset, parent, assets, memo, stack)
+        end
+    end
+  end
+
+  defp resolve_parent(asset, parent, assets, memo, stack) do
+    if Map.has_key?(assets, parent) do
+      merge_parent(asset, parent, assets, memo, stack)
+    else
+      {:error, [missing_parent(asset)]}
+    end
+  end
+
+  defp merge_parent(asset, parent, assets, memo, stack) do
+    case resolve_one(parent, assets, memo, [asset.name | stack]) do
+      {:ok, memo} -> {:ok, Map.put(memo, asset.name, merge(asset, Map.fetch!(memo, parent)))}
+      {:error, errors} -> {:error, errors}
+    end
+  end
+
+  defp merge(child, parent) do
+    %{
+      child
+      | steps: merge_steps(parent.steps, child.steps),
+        lets: merge_lets(parent.lets, child.lets),
+        info: Map.merge(parent.info, child.info)
+    }
+  end
+
+  defp merge_steps(parent_steps, child_steps) do
+    Enum.reduce(child_steps, parent_steps, fn child, acc ->
+      overlay_step(acc, child, Enum.find_index(acc, &(&1.name == child.name)))
+    end)
+  end
+
+  defp overlay_step(steps, child, nil), do: steps ++ [%{child | append: false}]
+
+  defp overlay_step(steps, child, index) do
+    parent_step = Enum.at(steps, index)
+    List.replace_at(steps, index, combined_step(parent_step, child))
+  end
+
+  defp combined_step(parent_step, %{append: true} = child) do
+    parent_step
+    |> inherit_step(child)
+    |> Map.put(:reaches, parent_step.reaches ++ child.reaches)
+  end
+
+  defp combined_step(parent_step, %{reaches: []} = child) do
+    inherit_step(parent_step, child)
+  end
+
+  defp combined_step(_parent_step, child), do: %{child | append: false}
+
+  defp inherit_step(parent_step, child) do
+    %{
+      child
+      | reaches: parent_step.reaches,
+        append: false,
+        tags: Enum.uniq(child.tags ++ parent_step.tags),
+        info: Map.merge(child.info, parent_step.info),
+        preconditions: child.preconditions ++ parent_step.preconditions
+    }
+  end
+
+  defp merge_lets(parent_lets, child_lets) do
+    replaced = Map.new(child_lets, &{&1.name, &1})
+    parent_names = MapSet.new(parent_lets, & &1.name)
+    kept = Enum.map(parent_lets, fn let -> Map.get(replaced, let.name, let) end)
+    extra = Enum.reject(child_lets, &MapSet.member?(parent_names, &1.name))
+    kept ++ extra
+  end
+
+  defp put_assets(language, resolved) do
+    categories =
+      Enum.map(language.categories, fn category ->
+        %{category | assets: Enum.map(category.assets, &Map.fetch!(resolved, &1.name))}
+      end)
+
+    %{language | categories: categories}
+  end
+
+  defp missing_parent(asset) do
+    %Error{
+      construct: "extends",
+      message: "Asset '#{asset.name}' extends undefined asset '#{asset.parent}'",
+      span: asset.span
+    }
+  end
+
+  defp cycle_error(assets, name) do
+    asset = Map.fetch!(assets, name)
+
+    %Error{
+      construct: "extends",
+      message: "Asset '#{name}' is part of an inheritance cycle",
+      span: asset.span
+    }
+  end
+end

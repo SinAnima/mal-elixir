@@ -2,10 +2,10 @@ defmodule MAL.Language do
   @moduledoc """
   A MAL language: defines, categories, assets, attack steps, and associations.
 
-  Version 0.1.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
+  Version 0.2.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
   source text are binaries. `load/1` and `load_string/2` return
-  `{:ok, language}` or `{:error, errors}`. A file that uses a deferred
-  construct, including the checked-in exampleLang, is an error.
+  `{:ok, language}` or `{:error, errors}`. A file that uses a still
+  deferred construct, such as DynaMAL or a detector, is an error.
 
   `use MAL.Language` declares the same structure from Elixir. The
   macro-built language and the parsed source normalize to the same map.
@@ -31,6 +31,9 @@ defmodule MAL.Language do
   alias MAL.Language.Define
   alias MAL.Language.Endpoint
   alias MAL.Language.Error
+  alias MAL.Language.Expr
+  alias MAL.Language.Includes
+  alias MAL.Language.Inheritance
   alias MAL.Language.Parser
   alias MAL.Language.Reach
   alias MAL.Language.Span
@@ -192,22 +195,36 @@ defmodule MAL.Language do
   @spec asset(String.t(), [AttackStep.t()], keyword()) :: Asset.t()
   def asset(name, steps, opts \\ []) when is_binary(name) and is_list(steps) do
     check_name!(name)
-    %Asset{name: name, steps: steps, span: Keyword.get(opts, :span)}
+
+    %Asset{
+      name: name,
+      steps: steps,
+      span: Keyword.get(opts, :span),
+      abstract: Keyword.get(opts, :abstract, false),
+      parent: Keyword.get(opts, :parent),
+      info: Keyword.get(opts, :info, %{}),
+      lets: Keyword.get(opts, :lets, [])
+    }
   end
 
   @doc """
-  Builds an `:or` or `:and` attack step.
+  Builds an attack step.
 
   ## Arguments
 
-  `name` is a binary matching `[A-Za-z0-9_]+`. `kind` is `:or` (the `|`
-  step) or `:and` (the `&` step). `reaches` is a list of
+  `name` is a binary matching `[A-Za-z0-9_]+`. `kind` is `:or` (`|`),
+  `:and` (`&`), `:defense` (`#`), `:existence` (`E`), or `:absence`
+  (`!E`). `reaches` is a list of
   `MAL.Language.Reach` in source order. An empty list is a step with no
   targets.
 
   ## Options
 
   `:span` is a `MAL.Language.Span` or `nil`. It defaults to `nil`.
+  `:tags` is a list of binaries. `:cia` and `:ttc` are binaries or
+  `nil`. `:info` is a map. `:preconditions` is a list of
+  `%{expr, span}`. `:append` is a boolean. Defaults are `[]`, `nil`,
+  `%{}`, `[]`, and `false`.
 
   ## Returns
 
@@ -216,7 +233,7 @@ defmodule MAL.Language do
   ## Raises
 
   `ArgumentError` when `name` is not a MAL name.
-  `FunctionClauseError` when `kind` is not `:or` or `:and`, or when
+  `FunctionClauseError` when `kind` is not an attack-step kind, or when
   `name` or `reaches` has the wrong type.
 
   ## Examples
@@ -230,11 +247,24 @@ defmodule MAL.Language do
       "connect"
 
   """
-  @spec attack_step(String.t(), :or | :and, [Reach.t()], keyword()) :: AttackStep.t()
+  @spec attack_step(String.t(), AttackStep.kind(), [Reach.t()], keyword()) :: AttackStep.t()
   def attack_step(name, kind, reaches, opts \\ [])
-      when is_binary(name) and kind in [:or, :and] and is_list(reaches) do
+      when is_binary(name) and kind in [:or, :and, :defense, :existence, :absence] and
+             is_list(reaches) do
     check_name!(name)
-    %AttackStep{name: name, kind: kind, reaches: reaches, span: Keyword.get(opts, :span)}
+
+    %AttackStep{
+      name: name,
+      kind: kind,
+      reaches: reaches,
+      span: Keyword.get(opts, :span),
+      tags: Keyword.get(opts, :tags, []),
+      cia: Keyword.get(opts, :cia),
+      ttc: Keyword.get(opts, :ttc),
+      info: Keyword.get(opts, :info, %{}),
+      preconditions: Keyword.get(opts, :preconditions, []),
+      append: Keyword.get(opts, :append, false)
+    }
   end
 
   @doc """
@@ -242,8 +272,8 @@ defmodule MAL.Language do
 
   ## Arguments
 
-  `target` is a step name, or `role.step` for one association hop.
-  Both parts must match `[A-Za-z0-9_]+`. A longer chain is rejected.
+  `target` is a step name, `role.step`, or a longer reach expression.
+  Each name must match `[A-Za-z0-9_]+`.
 
   ## Options
 
@@ -256,9 +286,8 @@ defmodule MAL.Language do
 
   ## Raises
 
-  `ArgumentError` when `target` is not one name or `role.step`, or when
-  a part is not a MAL name. `FunctionClauseError` when `target` is not
-  a binary.
+  `ArgumentError` when `target` is not one reach. `FunctionClauseError`
+  when `target` is not a binary.
 
   ## Examples
 
@@ -274,26 +303,24 @@ defmodule MAL.Language do
       iex> MAL.Language.reach("access", span: span).span.column
       8
 
-      iex> MAL.Language.reach("a.b.c")
-      ** (ArgumentError) reach target must be a step or role.step, got: "a.b.c"
+      iex> reach = MAL.Language.reach("a.b.c")
+      iex> {reach.role, reach.step, reach.expr}
+      {nil, "c", {:dot, {:var, "a"}, {:var, "b"}}}
 
   """
   @spec reach(String.t(), keyword()) :: Reach.t()
   def reach(target, opts \\ []) when is_binary(target) do
     span = Keyword.get(opts, :span)
 
-    case String.split(target, ".", parts: 3) do
-      [step] ->
-        check_name!(step)
-        %Reach{role: nil, step: step, span: span}
+    case Expr.reaches(target, span) do
+      {:ok, [reach]} ->
+        reach
 
-      [role, step] ->
-        check_name!(role)
-        check_name!(step)
-        %Reach{role: role, step: step, span: span}
+      {:ok, reaches} ->
+        raise ArgumentError, "reach target must be one target, got: #{length(reaches)}"
 
-      _other ->
-        raise ArgumentError, "reach target must be a step or role.step, got: #{inspect(target)}"
+      {:error, message} ->
+        raise ArgumentError, message
     end
   end
 
@@ -511,9 +538,14 @@ defmodule MAL.Language do
       "syntax"
 
       iex> source = ~s(#id: "x"\\n#version: "1.0.0"\\ncategory C { asset A { | s [HardAndCertain] } }\\n)
-      iex> {:error, [error]} = MAL.Language.load_string(source)
+      iex> {:ok, language} = MAL.Language.load_string(source)
+      iex> {:ok, asset} = MAL.Language.fetch_asset(language, "A")
+      iex> hd(asset.steps).ttc
+      "HardAndCertain"
+
+      iex> {:error, [error]} = MAL.Language.load_string(~s(#id: "x"\\n#version: "1.0.0"\\ninclude "other.mal"\\n))
       iex> error.construct
-      "ttc"
+      "include"
 
       iex> {:error, [error]} = MAL.Language.load_string("abcd", max_bytes: 3)
       iex> error.construct
@@ -532,20 +564,24 @@ defmodule MAL.Language do
     if byte_size(source) > max_bytes do
       {:error, [limit_error(Keyword.get(opts, :file), byte_size(source), max_bytes)]}
     else
-      case Parser.parse(source, opts) do
-        {:ok, raw, []} ->
-          raw.defines
-          |> new(raw.categories, raw.associations)
-          |> validate()
-
-        {:ok, _raw, parse_errors} ->
-          {:error, parse_errors}
-
-        {:error, errors} ->
-          {:error, errors}
-      end
+      source |> Parser.parse(opts) |> finish_load(opts)
     end
   end
+
+  defp finish_load({:ok, raw, []}, opts) do
+    case Includes.expand(raw, opts) do
+      {:ok, raw} ->
+        raw.defines
+        |> new(raw.categories, raw.associations)
+        |> validate()
+
+      {:error, errors} ->
+        {:error, errors}
+    end
+  end
+
+  defp finish_load({:ok, _raw, parse_errors}, _opts), do: {:error, parse_errors}
+  defp finish_load({:error, errors}, _opts), do: {:error, errors}
 
   @doc """
   Checks `language` and returns it unchanged when it has no errors.
@@ -556,8 +592,9 @@ defmodule MAL.Language do
 
   ## Returns
 
-  `{:ok, language}` or `{:error, errors}`. A missing span does not raise.
-  Constructors that omit `:span` are valid input.
+  `{:ok, language}` or `{:error, errors}`. Inheritance is resolved on
+  the returned language: an override replaces the parent step and `+>`
+  appends reaches. A missing span does not raise.
 
   ## Examples
 
@@ -569,9 +606,11 @@ defmodule MAL.Language do
   """
   @spec validate(t()) :: {:ok, t()} | {:error, [Error.t()]}
   def validate(%__MODULE__{} = language) do
-    case Validator.validate(language) do
-      [] -> {:ok, language}
-      errors -> {:error, errors}
+    with {:ok, language} <- Inheritance.resolve(language) do
+      case Validator.validate(language) do
+        [] -> {:ok, language}
+        errors -> {:error, errors}
+      end
     end
   end
 
@@ -1076,8 +1115,12 @@ defmodule MAL.Language do
     end)
   end
 
-  defp project_reach(_index, asset, %Reach{role: nil, step: target}) do
+  defp project_reach(_index, asset, %Reach{role: nil, expr: nil, step: target}) do
     %{asset: asset.name, step: target, association: nil, field: nil}
+  end
+
+  defp project_reach(_index, asset, %Reach{expr: expr, step: target}) when not is_nil(expr) do
+    %{asset: asset.name, step: target, association: nil, field: nil, expr: expr}
   end
 
   defp project_reach(index, asset, %Reach{role: role, step: target}) do

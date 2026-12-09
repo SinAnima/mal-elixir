@@ -15,4 +15,14 @@ defmodule MAL.DoctestTest do
   doctest MAL.Language.Category
   doctest MAL.Language.Association
   doctest MAL.Language.Endpoint
+  doctest MAL.Model
+  doctest MAL.Model.DSL
+  doctest MAL.Model.Asset
+  doctest MAL.Model.Attacker
+  doctest MAL.Model.EntryPoint
+  doctest MAL.Model.Metadata
+  doctest MAL.Model.Error
+  doctest MAL.AttackGraph
+  doctest MAL.AttackGraph.Node
+  doctest MAL.AttackGraph.Error
 end

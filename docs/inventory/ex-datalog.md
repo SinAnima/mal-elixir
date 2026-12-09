@@ -1,6 +1,6 @@
 # ex_datalog inventory
 
-Pin: AnimaLogica/ex_datalog `v0.5.0` at `cb6c48c34ec601575458df8716b2764b9b265431`. That commit is the Hex 0.5.0 release and was `main` on 2026-06-22. License: MIT. Elixir `~> 1.17`. It is not a dependency of MAL 0.1.0.
+Pin: AnimaLogica/ex_datalog `v0.6.0` at `729d95e2b7771b36b80f9ef22238f032bf820584`, the Hex 0.6.0 release. License: MIT. Elixir `~> 1.17`. Version 0.2.0 depends on that Hex release. The notes below describe the 0.5.0 gaps (`cb6c48c34ec601575458df8716b2764b9b265431`) that 0.6.0 closes.
 
 ## API that later stages will call
 
@@ -15,7 +15,7 @@ Programs are built with `ExDatalog.Program` or `use ExDatalog.Schema`. `ExDatalo
 
 ## Oracle scenarios
 
-These are the scenarios Stage 02 has to be able to represent. They are not implemented, and ex_datalog is not patched here.
+These are the scenarios Stage 02 has to be able to represent. Hex 0.6.0 implements them. The description under each heading is the 0.5.0 behavior.
 
 ### Alternative proofs
 
@@ -52,7 +52,7 @@ The ancestor of `a` includes `b` and then `a` again. Evaluation must terminate. 
 
 ## Missing general-purpose capabilities
 
-Recorded for a later patch in the ex_datalog repository, not in MAL:
+Closed in Hex 0.6.0:
 
 1. A fact needs a set of derivations, or an explicit way to enumerate them, instead of one last-write rule id.
 2. A derivation's children need to be the grounded body atoms of that firing, including the tuples bound for a conjunction, not every tuple of the body relation.

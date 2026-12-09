@@ -1,0 +1,27 @@
+# Attack graphs
+
+`MAL.AttackGraph.generate/3` takes a model and a language. It returns two different results in one struct.
+
+The structural graph is every grounded dependency. There is one node for each attack step of each instance. An edge runs from a prerequisite to its consequence. An `:and` step keeps its parents as a conjunction group. An `:or` step does not: any one parent is enough. Inheritance uses the resolved step, so a `->` override replaces the parent reaches, a `+>` appends them, and a redeclared step with no arrow keeps the parent reaches.
+
+The reached set is the steps an attacker can get to from the entry points. A cycle that nothing else justifies is not in that set. The structural graph still contains the cycle.
+
+## Defenses and existence
+
+A defense value of `0.0` is off. The protection is absent, so the defense step is a reached fact and can satisfy a parent. A value of `1.0` is on. The step is not a fact, and an AND step that lists it as a parent stays unreached until every parent, including that defense, is reached. An unset defense is not a fact.
+
+An existence step is a fact when one of its `<-` requirements matches an instance. An absence step is a fact when none of them do. Those facts are independent of the attackers. They still only reach the steps their edges name.
+
+Time-to-compromise text is copied onto the node and is not sampled. This is not a simulation.
+
+## Provenance
+
+The grounded dependencies are compiled to `ex_datalog`. `reached` is the set of facts the engine derives. Each reached node has a list of derivations in `provenance`. A derivation records the rule, the grounded body, and whether expanding that body meets the same fact again.
+
+An OR step reached by two parents has two derivations. An AND step has one derivation whose body is the parent facts, not every fact of the `reached` relation. A shared parent is the same `{relation, tuple}` in each derivation that uses it. A cycle is a node with `cycle: true`, no rule, and no children. That node is not a reason the fact is true. The engine does not enumerate cyclic proof trees.
+
+## Limits and Mermaid
+
+`:limit` defaults to 10_000 nodes. A larger graph returns construct `"limit"` and is not built. A missing target step names the asset id and the step.
+
+`MAL.AttackGraph.to_mermaid/1` writes a `flowchart LR`. Nodes are emitted once, in id order, including nodes on a cycle. The text is not rendered.

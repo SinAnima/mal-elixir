@@ -7,6 +7,7 @@ defmodule MAL.Language.Validator do
   alias MAL.Language.AttackStep
   alias MAL.Language.Define
   alias MAL.Language.Error
+  alias MAL.Language.Expr
   alias MAL.Language.Reach
 
   @version_pattern ~r/^\d+\.\d+\.\d+/
@@ -166,6 +167,7 @@ defmodule MAL.Language.Validator do
       |> prepend_field(association.right.asset, association.left.role, association)
     end)
     |> Map.new(fn {asset, fields} -> {asset, Enum.reverse(fields)} end)
+    |> inherit_fields(language)
   end
 
   defp check_defines(defines) do
@@ -239,7 +241,7 @@ defmodule MAL.Language.Validator do
   defp check_one_asset(asset, {assets, errors}) do
     case Map.get(assets, asset.name) do
       nil ->
-        {Map.put(assets, asset.name, asset), errors ++ step_errors(asset)}
+        {Map.put(assets, asset.name, asset), errors ++ step_errors(asset) ++ let_dupes(asset)}
 
       %Asset{} = prev ->
         message = "Asset '#{asset.name}' previously defined" <> at_line(prev.span, " at ")
@@ -311,9 +313,32 @@ defmodule MAL.Language.Validator do
       )
     end)
     |> then(fn {index, errors} ->
-      {Map.new(index, fn {asset, fields} -> {asset, Enum.reverse(fields)} end),
-       Enum.reverse(errors)}
+      index = Map.new(index, fn {asset, fields} -> {asset, Enum.reverse(fields)} end)
+      {inherit_fields(index, assets), Enum.reverse(errors)}
     end)
+  end
+
+  defp inherit_fields(index, %Language{} = language) do
+    assets = Map.new(Language.assets(language), &{&1.name, &1})
+    inherit_fields(index, assets)
+  end
+
+  defp inherit_fields(index, assets) when is_map(assets) do
+    names = MapSet.union(MapSet.new(Map.keys(index)), MapSet.new(Map.keys(assets)))
+
+    Map.new(names, fn name -> {name, collect_fields(index, assets, name)} end)
+  end
+
+  defp collect_fields(index, assets, name) do
+    own = Map.get(index, name, [])
+
+    case assets[name] do
+      %{parent: parent} when is_binary(parent) ->
+        own ++ collect_fields(index, assets, parent)
+
+      _other ->
+        own
+    end
   end
 
   defp consider_field(index, errors, assets, asset, field, association) do
@@ -365,12 +390,28 @@ defmodule MAL.Language.Validator do
   end
 
   defp reach_errors(assets, fields, asset) do
-    Enum.flat_map(asset.steps, fn step ->
-      Enum.flat_map(step.reaches, &check_reach(assets, fields, asset, step, &1))
-    end)
+    let_errors(assets, fields, asset) ++
+      Enum.flat_map(asset.steps, fn step ->
+        Enum.flat_map(step.reaches, &check_reach(assets, fields, asset, step, &1)) ++
+          precondition_errors(assets, fields, asset, step)
+      end)
   end
 
-  defp check_reach(assets, _fields, asset, _step, %Reach{role: nil, step: target} = reach) do
+  defp check_reach(assets, fields, asset, _step, %Reach{expr: expr, step: target} = reach)
+       when not is_nil(expr) do
+    case Expr.check(expr, asset.name, target, assets, fields) do
+      :ok -> []
+      {:error, message} -> [error(reach_construct(message), message, reach.span)]
+    end
+  end
+
+  defp check_reach(
+         assets,
+         _fields,
+         asset,
+         _step,
+         %Reach{role: nil, expr: nil, step: target} = reach
+       ) do
     if step_named(assets, asset.name, target) do
       []
     else
@@ -378,7 +419,13 @@ defmodule MAL.Language.Validator do
     end
   end
 
-  defp check_reach(assets, fields, asset, step, %Reach{role: role, step: target} = reach) do
+  defp check_reach(
+         assets,
+         fields,
+         asset,
+         step,
+         %Reach{role: role, expr: nil, step: target} = reach
+       ) do
     case match_role(Map.get(fields, asset.name, []), role) do
       nil ->
         suffix =
@@ -424,6 +471,44 @@ defmodule MAL.Language.Validator do
       nil -> nil
     end
   end
+
+  defp precondition_errors(assets, fields, asset, step) do
+    Enum.flat_map(step.preconditions, fn %{expr: expr, span: span} ->
+      case Expr.types_of(expr, asset.name, assets, fields) do
+        {:ok, _types} -> []
+        {:error, message} -> [error("precondition", message, span || step.span)]
+      end
+    end)
+  end
+
+  defp let_errors(assets, fields, asset) do
+    Enum.flat_map(asset.lets, fn let ->
+      case Expr.types_of(let.expr, asset.name, assets, fields) do
+        {:ok, _types} -> []
+        {:error, message} -> [error("let", message, let.span)]
+      end
+    end)
+  end
+
+  defp let_dupes(%Asset{} = asset) do
+    {errors, _seen} =
+      Enum.reduce(asset.lets, {[], %{}}, fn let, {errors, seen} ->
+        case Map.get(seen, let.name) do
+          nil ->
+            {errors, Map.put(seen, let.name, let)}
+
+          prev ->
+            message = "Let '#{let.name}' previously defined" <> at_line(prev.span, " at ")
+            {[error("let", message, let.span) | errors], seen}
+        end
+      end)
+
+    Enum.reverse(errors)
+  end
+
+  defp reach_construct("Field" <> _rest), do: "field"
+  defp reach_construct("Attack step" <> _rest), do: "attack_step"
+  defp reach_construct(_message), do: "reach"
 
   defp missing_step(asset, step, span) do
     error(

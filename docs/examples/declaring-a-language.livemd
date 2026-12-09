@@ -2,7 +2,7 @@
 
 This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then reads an error.
 
-The install below fetches `mal` 0.1.0 from Hex. In this repository, before that publish, replace the dependency with `{:mal, path: Path.expand("../..", __DIR__)}` and pass `lockfile: Path.expand("../../mix.lock", __DIR__)`. Livebook ships Hex 2.7, which aborts a fetch when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of the install.
+The install below fetches `mal` 0.2.0 from Hex. In this repository, before that publish, replace the dependency with `{:mal, path: Path.expand("../..", __DIR__)}` and pass `lockfile: Path.expand("../../mix.lock", __DIR__)`. Livebook ships Hex 2.7, which aborts a fetch when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of the install.
 
 ```elixir
 hex_home = Path.join(System.tmp_dir!(), "mal-livebook-hex")
@@ -11,7 +11,7 @@ System.put_env("HEX_HOME", hex_home)
 System.delete_env("HEX_API_KEY")
 
 Mix.install([
-  {:mal, "~> 0.1.0"}
+  {:mal, "~> 0.2.0"}
 ])
 ```
 
@@ -112,7 +112,7 @@ true = is_nil(missing.span)
 
 ## An error
 
-`[HardAndCertain]` is a time-to-compromise annotation. The error names the construct and the line.
+`A>` is a DynaMAL causal arrow. The error names the construct and the line. A time-to-compromise annotation such as `[HardAndCertain]` is stored as text and is not an error.
 
 ```elixir
 {:error, [error]} =
@@ -122,13 +122,12 @@ true = is_nil(missing.span)
 
   category System {
     asset Credentials {
-      | crack
-        [HardAndCertain]
+      | crack A> other
     }
   }
   """)
 
-"ttc" = error.construct
+"causal" = error.construct
 true = is_binary(error.message)
 true = error.span.line >= 1
 ```

@@ -1,8 +1,8 @@
 # Compatibility
 
-Version 0.1.0 parses and validates the subset below. `verified` means a test loads the feature and, where a compiler projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`, read and, where noted, executed on 2026-12-07.
+Version 0.2.0 parses and validates the subset below, loads an instance model, and builds the logical attack graph. `verified` means a test loads the feature and, where a compiler or attack-graph projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`.
 
-The full exampleLang file contains a defense and a time-to-compromise annotation, so `MAL.Language.load/1` returns `{:error, errors}` for it. Matching `exampleLang.yml` as a whole is not an acceptance test. The derived file `test/fixtures/derived/example_subset.mal` removes those two constructs and is compared with the compiler steps that remain.
+exampleLang loads, including `# encrypted` and the time-to-compromise text on `crack`. That text is stored and not sampled. The derived file `test/fixtures/derived/example_subset.mal` remains the Stage 01 overlap check against the compiler steps that do not depend on those two constructs.
 
 ## Stage 01 subset
 
@@ -31,25 +31,34 @@ A second positive case is `test/fixtures/derived/example_subset.mal`: category `
 | `min` greater than `max` | `5..2` | `a cardinality with min greater than max is kept` | verified | mal-toolbox does not reject it |
 | Raw string text | `#id: "a\\"b"` | `comments and raw string text are kept` | verified | mal-toolbox keeps the characters between the quotes, including the backslash |
 
-Stage 01 is not full MAL compatibility. A parser that accepts the subset must report the deferred constructs below as unsupported when they appear, including when they appear in the checked-in exampleLang file.
+Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay unsupported.
+
+## Stage 02
+
+`test/fixtures/upstream/coreLang/main.mal` is coreLang 1.0.0. `the simple example matches the mal-toolbox attack graph` loads it with `simple_example_model.yml` and compares the grounded graph with `simple_example_attackgraph.yml`, produced by `maltoolbox generate-attack-graph` from mal-toolbox 2.11.0. Nodes, edges, and AND parent sets match. The reached set is computed here; that YAML does not contain one.
+
+| Feature | Where it appears | Status |
+| --- | --- | --- |
+| `include`, bounded to the source directory | coreLang `main.mal` | verified. `coreLang 1.0.0 loads through include, extends, and transitive reaches` and `include stays inside the source tree and rejects a cycle` |
+| `abstract` and `extends` | coreLang `IAMObject`; `attackstep_inherit.mal` | verified. The coreLang test and `inheritance fixtures resolve extends and append` |
+| Override `->` and append `+>` | `attackstep_override.mal`; coreLang `+>` | verified. `inheritance fixtures resolve extends and append`. A redeclared step with no arrow keeps the parent reaches |
+| `let` and calls | coreLang | verified. The coreLang load. A call is an asset expression |
+| Info strings | coreLang | verified. Stored on the asset, category, association, or step |
+| Defense `#` | exampleLang `encrypted`; coreLang | verified. `exampleLang loads defenses and stores time-to-compromise text`. A value of `0.0` is off and is a reached fact. `1.0` is on and is not |
+| TTC text | exampleLang `crack`; coreLang | verified. The bracket text is stored. It is not sampled |
+| Existence `E` / `!E` and `<-` | coreLang | verified. The attack-graph test `existence and absence follow whether the requirement matches` |
+| Multi-hop, `*`, `\/`, `/\`, `-`, and type filters | coreLang `propagateOneCredentialCompromised` | verified. The coreLang test and `transitive reaches, lets, and type filters ground the same assets` |
+| Tags and CIA text | coreLang | verified. Stored on the step. CIA text is not interpreted |
+| Instance YAML and JSON | `simple_example_model.yml` | verified. `the simple example model matches coreLang` |
+| Attack graph | the fresh mal-toolbox graph | verified. 545 nodes and 783 edges |
 
 ## Deferred
 
 | Feature | Where it actually appears | Status |
 | --- | --- | --- |
-| `include` and path resolution | coreLang `main.mal`; malcompiler `parser/include.mal` | unsupported. `deferred constructs are reported with file, line, and name` |
-| `abstract` and `extends` | `test/fixtures/upstream/mal-toolbox/attackstep_inherit.mal`, `attackstep_override.mal` | unsupported. `inheritance fixtures fail on extends and append` |
-| Override and append `+>` | the same two fixtures. Both compiled upstream (139 and 506 lines); that output is not kept | unsupported. Same test |
-| `let` and `X()` substitution | wiki; malcompiler `parser/assets.mal` | unsupported. Deferred-construct test, construct `let` or `call` |
-| Info strings (`user info`, `developer info`, `modeler info`) | malcompiler `parser/assets.mal`; wiki | unsupported. Construct `info` |
-| Defense `#` | exampleLang `Credentials.encrypted`; compiler YAML `type: defense` | unsupported. `exampleLang fails on the defense and the time-to-compromise`, line 51 |
-| TTC, including `[HardAndCertain]` and distribution calls | exampleLang `Credentials.crack`; `tests/testdata/prob_dists.mal`; wiki distribution list | unsupported. Same test, line 45, construct `ttc` |
-| Existence `E` / `!E` and precondition `<-` | wiki MAL Symbols; tree-sitter `step_type` | unsupported. Constructs `existence` and `precondition` |
-| Set operators, collect `.`, transitive `*`, type filter `[]` | wiki; `tests/testdata/transitive.mal`, `set_ops.mal` | unsupported. Constructs `set`, `collect`, `transitive`, `type_filter` |
-| DynaMAL `action` / `effect`, `A>`, `R>`, `+A>`, `+R>` | `tests/testdata/actions_effects_lang.mal`, `tests/testdata/dynamal_test_langs/` | unsupported. Constructs `action`, `effect`, `causal`, `causal_append`, `causal_remove` |
-| Detectors | `tests/testdata/detector_lang.mal`; `tests/language/test_detectors.py` | unsupported. Construct `detector` |
-| Tags `@` and CIA `{C,I,A}` | tree-sitter `attack_step`; wiki coding standard | unsupported. Constructs `tag` and `cia` |
-| `.mar` archives and instance JSON/YAML | mal-toolbox CLI still accepts `.mar`; `tests/testdata/*.yml` and `*.json` | unsupported. This library does not read them |
+| DynaMAL `action` / `effect`, `A>`, `R>`, `+A>`, `+R>` | `tests/testdata/actions_effects_lang.mal`, `tests/testdata/dynamal_test_langs/` | unsupported. Constructs `action`, `effect`, `causal`. `deferred constructs are reported with file, line, and name` |
+| Detectors | `tests/testdata/detector_lang.mal` | unsupported. Construct `detector` |
+| `.mar` archives | mal-toolbox CLI still accepts `.mar` | unsupported. This library does not read them |
 
 ## Deviations from mal-toolbox 2.11.0
 
