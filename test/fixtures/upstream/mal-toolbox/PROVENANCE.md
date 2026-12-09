@@ -17,6 +17,13 @@ association_lang hashes and does not run Python.
 - multiplicity_lang.mal sha256: 86c3bc2db971666e464634fae8acb1d45fd51d0d4121b3463e006c453dad6a84
 - assocChainLang.mal sha256: a0a287141813a517246af8ea09c7b4c1296c50a70e63409731008e6a90e64d73
 
-`attackstep_inherit.mal` and `attackstep_override.mal` are negative
-fixtures. Their compiler YAML is not kept. This library rejects both
-because they use `extends` and `+>`.
+`attackstep_inherit.mal` and `attackstep_override.mal` load. Their
+compiler YAML was generated on 2026-12-08 with the same `maltoolbox compile`
+command and the same mal-toolbox pin:
+
+- attackstep_inherit.yml sha256: bf3f18249b4ad8ad02accb9f8d9eaf131d749a06a632a5e2a6645ab285c14f7c
+- attackstep_override.yml sha256: 5e0d3d79e5952d1ba549f6775e691d2f71ca50ff2b3f2e9115b5c2527b9c2848
+
+`simple_example_model.yml` is copied from `tests/testdata/simple_example_model.yml` at the same pin. sha256 `3c90a6e2a939bf7a38e7b60093b7ea3701597e672f1df69c6be415b7f2c3cf7f`.
+
+`simple_example_attackgraph.yml` is a fresh `maltoolbox generate-attack-graph` of that model against coreLang `main.mal`, run 2026-12-08. The output path is `logs/attackgraph.yml` from `log_configs['attackgraph_file']`. sha256 `ed11b9c3edb8affec7dfec04667447d1cf3784e3815c11c26a2540954863869b`. The pin's `tests/testdata/attackgraph.yml` (`c7fc6957c32d2dddfa18672f1a37ff2a23394c8030b0e4da2f112fbdaa11b6df`) has the same steps and edges and differs in tag lists and existence spelling. The fresh file is the oracle.

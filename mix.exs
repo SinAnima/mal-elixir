@@ -1,7 +1,7 @@
 defmodule MAL.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.2.0"
   @source_url "https://github.com/SinAnima/mal-elixir"
 
   def project do
@@ -43,10 +43,12 @@ defmodule MAL.MixProject do
   defp deps do
     [
       {:nimble_parsec, "~> 1.4", runtime: false},
+      {:ex_datalog, "~> 0.6.0"},
+      {:yamerl, "~> 0.10"},
+      {:jason, "~> 1.4"},
       {:ex_doc, "~> 0.38", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:doctor, "~> 0.23", only: [:dev, :test], runtime: false},
-      {:jason, "~> 1.4", only: [:dev, :test], runtime: false}
+      {:doctor, "~> 0.23", only: [:dev, :test], runtime: false}
     ]
   end
 
@@ -59,7 +61,7 @@ defmodule MAL.MixProject do
 
   defp description do
     """
-    Parser and validator for a documented subset of the Meta Attack Language.
+    Parser, instance models, and logical attack graphs for a documented subset of the Meta Attack Language.
     """
   end
 
@@ -81,6 +83,7 @@ defmodule MAL.MixProject do
       extras: [
         "README.md",
         "docs/articles/language-model-attack-graph.md",
+        "docs/articles/datalog-and-mal.md",
         "docs/articles/beam-semantics.md",
         "docs/COMPATIBILITY.md",
         "docs/UPSTREAM.md",
@@ -93,12 +96,15 @@ defmodule MAL.MixProject do
         Intro: ["README.md"],
         "Our Mal in Detail": [
           "docs/articles/language-model-attack-graph.md",
+          "docs/articles/datalog-and-mal.md",
           "docs/articles/beam-semantics.md",
           "docs/COMPATIBILITY.md",
           "docs/UPSTREAM.md"
         ],
         Guides: [
           "docs/guides/language.md",
+          "docs/guides/models.md",
+          "docs/guides/attack-graphs.md",
           "docs/guides/reference-tooling.md"
         ],
         "Examples & Livebooks": ["docs/examples/declaring-a-language.livemd"],
@@ -107,7 +113,7 @@ defmodule MAL.MixProject do
       groups_for_modules: [
         API: ~r/^MAL(\.|$)/
       ],
-      nest_modules_by_prefix: [MAL.Language],
+      nest_modules_by_prefix: [MAL.Language, MAL.Model, MAL.AttackGraph],
       source_ref: "v#{@version}"
     ]
   end

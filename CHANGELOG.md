@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0 (2026-12-08)
+
+Loads instance models and builds a logical attack graph. coreLang 1.0.0
+parses: `include`, `abstract`, `extends`, `+>`, `let`, info strings,
+defenses, existence and absence steps, preconditions, tags, CIA text,
+and reaches with more than one hop, transitive `*`, set operators, and
+type filters. Time-to-compromise text is stored and not sampled.
+DynaMAL and detectors remain errors.
+
+`MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape.
+`use MAL.Model` declares the same structs and checks them against a
+language. `MAL.AttackGraph.generate/3` returns the structural edges,
+AND conjunction groups, defense values, the steps reached from the
+attackers, and a Datalog derivation for each reached step.
+`MAL.AttackGraph.to_mermaid/1` writes that structure as a flowchart.
+`ex_datalog` 0.6.0 from Hex is a dependency. A graph over the node limit fails with
+construct `limit`.
+
+The simple example model is compared with a mal-toolbox 2.11.0 attack
+graph: the same 545 steps and the same 783 edges. The checked-in
+`attackgraph.yml` from that pin differs in tags and in how existence
+booleans are written; the fresh run is the oracle.
+
 ## 0.1.0 (2026-12-08)
 
 Parses and validates the MAL subset in `docs/COMPATIBILITY.md`. A language

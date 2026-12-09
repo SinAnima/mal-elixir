@@ -1,6 +1,6 @@
 # A language, a model, and an attack graph
 
-The Meta Attack Language, specified by the mal-lang project, separates three artifacts that are easy to fold together. Version 0.1.0 implements the language subset in `../COMPATIBILITY.md` and implements neither instance models nor attack graphs. The compiler fixtures under `test/fixtures/upstream/` are output from mal-toolbox, not from this library.
+The Meta Attack Language, specified by the mal-lang project, separates three artifacts that are easy to fold together. Version 0.2.0 implements the language subset in `../COMPATIBILITY.md`, loads an instance model, and builds the logical attack graph. The compiler fixtures under `test/fixtures/upstream/` are output from mal-toolbox, not from this library. The attack graph for the simple example is compared with a fresh mal-toolbox run.
 
 ## Domain language
 
@@ -10,16 +10,16 @@ The official syntax description is the MAL specification wiki. The compiler that
 
 ## Instance model
 
-An instance model names individual assets and the association instances between them. "This host stores these credentials" is a model. "A machine can store credentials" is the language. mal-toolbox keeps instance models in JSON and YAML files under its test data. None of those files are loaded by this package.
+An instance model names individual assets and the association instances between them. "This host stores these credentials" is a model. "A machine can store credentials" is the language. `MAL.Model.load/1` reads the mal-toolbox YAML and JSON shape. `MAL.Model.validate/2` checks it against a language.
 
 ## Attack graph
 
-Given a language and a model, an attack graph is the set of concrete attack steps and the prerequisite relationships among them. In exampleLang, the type-level step `Machine.compromise` reaches `storesCreds.access`. On a model with one machine and one credential, that becomes a specific step on that credential. OR and AND, written `|` and `&` in the language, change which parents are required.
+Given a language and a model, an attack graph is the set of concrete attack steps and the prerequisite relationships among them. In exampleLang, the type-level step `Machine.compromise` reaches `storesCreds.access`. On a model with one machine and one credential, that becomes a specific step on that credential. OR and AND, written `|` and `&` in the language, change which parents are required. `MAL.AttackGraph.generate/3` builds that graph and the set of steps reachable from the attackers. The guide is `../guides/attack-graphs.md`.
 
 ## Later stages
 
-Instance models, attack graphs, Navigator diagrams, pytm findings, and ex_datalog inference are not part of 0.1.0. Notes on those sources are in `docs/inventory/`.
+Navigator diagrams and pytm findings are not part of 0.2.0. Notes on those sources are in `docs/inventory/`. Time-to-compromise text is stored and not sampled.
 
-## What 0.1.0 contains
+## What 0.2.0 contains
 
-A Mix library that loads the language subset: defines, categories, assets, OR and AND steps, reaches, and associations. `MAL.Language.load/1` returns that structure or a list of errors. Defenses, distributions, inheritance, and DynaMAL syntax are errors, including when they appear in the checked-in exampleLang file. The pins, the inventories, and the captured mal-toolbox compilations are still here. Nothing in this version builds an instance model or an attack graph.
+A Mix library that loads the language subset, including coreLang 1.0.0, loads an instance model, and computes the logical attack graph with `ex_datalog`. DynaMAL and detectors are still errors. The pins, the inventories, and the captured mal-toolbox compilations are still here.

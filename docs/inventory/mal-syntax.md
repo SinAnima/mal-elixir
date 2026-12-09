@@ -1,6 +1,6 @@
 # MAL syntax and semantics inventory
 
-Sources, in the order used when they disagree: the live [MAL-Syntax](https://github.com/mal-lang/mal-specification/wiki/MAL-Syntax) wiki page read on 2026-12-07, tree-sitter-mal `grammar.js` at `54464d15`, and mal-toolbox 2.11.0 compiler tests. The wiki is not in the mal-specification git commit. Version 0.1.0 implements the subset in `../COMPATIBILITY.md`. The rest of this inventory is not implemented.
+Sources, in the order used when they disagree: the live [MAL-Syntax](https://github.com/mal-lang/mal-specification/wiki/MAL-Syntax) wiki page read on 2026-12-07, tree-sitter-mal `grammar.js` at `54464d15`, and mal-toolbox 2.11.0 compiler tests. The wiki is not in the mal-specification git commit. Version 0.2.0 implements the subset in `../COMPATIBILITY.md`. DynaMAL and detectors in this inventory are not implemented.
 
 MAL keeps three layers apart. A domain language declares categories, assets, and attack steps. An instance model creates assets and association instances. An attack graph is computed from both. This inventory is only the language layer.
 

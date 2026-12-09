@@ -154,16 +154,16 @@ These repositories are frozen. They were not executed. Maven is not installed he
 ## ex_datalog
 
 - Owner: AnimaLogica
-- Purpose: Datalog engine for a later stage. Not a Mix dependency in 0.1.0. `thanos/ex_datalog` redirects to this repository.
+- Purpose: Datalog engine. Version 0.2.0 depends on Hex `ex_datalog` 0.6.0. Provenance keeps every derivation, its grounded body, and a cycle node that is not a proof. `thanos/ex_datalog` redirects to this repository.
 - URL: https://github.com/AnimaLogica/ex_datalog
-- Hex: `ex_datalog` 0.5.0, published 2026-06-22
-- Tag: `v0.5.0`
-- SHA: `cb6c48c34ec601575458df8716b2764b9b265431`
-- Date: 2026-06-22
+- Hex: `ex_datalog` 0.6.0, published 2026-12-08
+- Tag: `v0.6.0`
+- SHA: `729d95e2b7771b36b80f9ef22238f032bf820584`
+- Date: 2026-12-08
 - License: MIT
-- Release versus HEAD: the tag, `main`, and the Hex release were the same commit.
+- Release versus HEAD: the tag, `main`, and the Hex release are this commit. The previous pin, Hex 0.5.0, is `cb6c48c34ec601575458df8716b2764b9b265431`.
 - Elixir requirement in that release: `~> 1.17`
-- Test source: `test/ex_datalog/explain_test.exs` and `test/integration/engine_test.exs` (`describe "end-to-end: provenance and explain"`).
+- Test source: `test/ex_datalog/provenance_test.exs`, `test/ex_datalog/explain_test.exs`, and `test/integration/engine_test.exs` (`describe "end-to-end: provenance and explain"`).
 
 ## Navigator
 

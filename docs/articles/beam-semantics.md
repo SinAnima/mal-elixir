@@ -1,6 +1,6 @@
 # Bringing MAL to the BEAM
 
-A loaded language is a struct. It is not an attack graph and it is not an instance model. Those two artifacts are still out of scope. This page is what version 0.1.0 does store.
+A loaded language is a struct. Version 0.2.0 also stores an instance model and an attack graph, in `MAL.Model` and `MAL.AttackGraph`. This page is what the language struct stores.
 
 ## Names stay binaries
 
@@ -16,7 +16,7 @@ A missing `#id` or `#version` has no span. The message is the compiler's text, a
 
 ## Failure is a list of errors
 
-`load/1` does not return a language that silently skipped a defense, a distribution, or an `extends`. If the parser recognizes a deferred construct, it records an `MAL.Language.Error` and keeps going when the rest of the file is still recognizable. exampleLang therefore reports both the defense and the time-to-compromise annotation. Semantic validation runs only when the parser reported no errors. Any non-empty list is `{:error, errors}`.
+`load/1` does not return a language that silently skipped a deferred construct. If the parser recognizes DynaMAL or a detector, it records an `MAL.Language.Error` and keeps going when the rest of the file is still recognizable. Semantic validation runs only when the parser reported no errors. Any non-empty list is `{:error, errors}`. Defenses, existence steps, and `extends` load. Time-to-compromise text is stored and not sampled.
 
 ## The parser is compile-time code
 

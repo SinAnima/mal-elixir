@@ -54,6 +54,31 @@ test/fixtures/upstream/mal-toolbox/association_lang.json
   Compiler output produced from association_lang.mal by mal-toolbox
   2.11.0. Same attribution as the exampleLang YAML.
 
+test/fixtures/upstream/coreLang/*.mal
+
+  Copyright 2019-2022 coreLang contributors
+  <https://mal-lang.org/coreLang/contributors.html>
+  Source: https://github.com/mal-lang/coreLang
+  Path: src/main/mal/
+  Tag: v1.0.0
+  Commit: 3d783d28784c628b1d0a11f2416e556db5123bc8
+  License: Apache License, Version 2.0
+
+test/fixtures/upstream/mal-toolbox/simple_example_model.yml
+
+  Source: https://github.com/mal-lang/mal-toolbox
+  Path: tests/testdata/simple_example_model.yml
+  Commit: ed7206e4c3c2322913a9479546755d93f8a7f06d
+  License: Apache License, Version 2.0
+
+test/fixtures/upstream/mal-toolbox/simple_example_attackgraph.yml
+test/fixtures/upstream/mal-toolbox/attackstep_inherit.yml
+test/fixtures/upstream/mal-toolbox/attackstep_override.yml
+
+  Compiler and attack-graph output produced by mal-toolbox 2.11.0
+  from the fixtures above and from coreLang 1.0.0. Same attribution
+  as the association_lang YAML.
+
 test/fixtures/derived/example_subset.mal
 
   Derived from the Foreseeti exampleLang source above. The defense

@@ -56,11 +56,13 @@ defmodule MAL.LanguageTest do
     refute Map.has_key?(ours.assets["Credentials"], "encrypted")
   end
 
-  test "exampleLang fails on the defense and the time-to-compromise" do
-    assert {:error, errors} = Language.load(@example)
-    assert error?(errors, "defense", 51)
-    assert error?(errors, "ttc", 45)
-    assert Enum.all?(errors, &(&1.span.file == @example))
+  test "exampleLang loads defenses and stores time-to-compromise text" do
+    assert {:ok, language} = Language.load(@example)
+    {:ok, credentials} = Language.fetch_asset(language, "Credentials")
+    encrypted = Enum.find(credentials.steps, &(&1.name == "encrypted"))
+    crack = Enum.find(credentials.steps, &(&1.name == "crack"))
+    assert encrypted.kind == :defense
+    assert crack.ttc == "HardAndCertain"
   end
 
   test "required messages match the recorded compiler text" do
@@ -178,28 +180,11 @@ defmodule MAL.LanguageTest do
 
   test "deferred constructs are reported with file, line, and name" do
     samples = [
-      {"include", ~s(include "other.mal"\n), "include", 3, 1},
-      {"abstract", "category C {\nabstract asset A { | s }\n}\n", "abstract", 4, 1},
-      {"extends", "category C {\nasset A { | s }\nasset B extends A { | t }\n}\n", "extends", 5,
-       9},
-      {"append", "category C { asset A { | s +> t } }\n", "append", 3, 28},
-      {"let", "category C { asset A {\nlet x = b\n| s } }\n", "let", 4, 1},
-      {"info", ~s(category C { asset A user info: "hi" { | s } }\n), "info", 3, 22},
-      {"defense", "category C { asset A { # encrypted } }\n", "defense", 3, 24},
-      {"ttc", "category C { asset A { | s [HardAndCertain] } }\n", "ttc", 3, 28},
-      {"existence", "category C { asset A { E present\n!E absent } }\n", "existence", 3, 24},
-      {"precondition", "category C { asset A { | s <- t } }\n", "precondition", 3, 28},
-      {"set", "category C { asset A { | s -> a \\/ b } }\n", "set", 3, 31},
-      {"transitive", "category C { asset A { | s -> a* } }\n", "transitive", 3, 31},
-      {"type_filter", "category C { asset A { | s -> a[T].b } }\n", "type_filter", 3, 31},
       {"action", "category C { asset A { | action s } }\n", "action", 3, 26},
       {"effect", "category C { asset A { | effect s } }\n", "effect", 3, 26},
       {"causal", "category C { asset A { | s A> t } }\n", "causal", 3, 28},
       {"causal_remove", "category C { asset A { | s R> t } }\n", "causal", 3, 28},
-      {"detector", "category C { asset A { | s ! det.name } }\n", "detector", 3, 39},
-      {"tag", "category C { asset A { | s @tag } }\n", "tag", 3, 32},
-      {"cia", "category C { asset A { | s {C,I,A} } }\n", "cia", 3, 35},
-      {"collect", "category C { asset A { | s -> a.b.c } }\n", "collect", 3, 31}
+      {"detector", "category C { asset A { | s ! det.name } }\n", "detector", 3, 39}
     ]
 
     for {label, body, construct, line, column} <- samples do
@@ -216,15 +201,81 @@ defmodule MAL.LanguageTest do
     end
   end
 
-  test "inheritance fixtures fail on extends and append" do
-    for path <- [
-          "test/fixtures/upstream/mal-toolbox/attackstep_inherit.mal",
-          "test/fixtures/upstream/mal-toolbox/attackstep_override.mal"
-        ] do
-      assert {:error, errors} = Language.load(path)
-      assert Enum.any?(errors, &(&1.construct == "extends"))
-      assert Enum.any?(errors, &(&1.construct == "append"))
-    end
+  test "coreLang 1.0.0 loads through include, extends, and transitive reaches" do
+    assert {:ok, language} = Language.load("test/fixtures/upstream/coreLang/main.mal")
+    assert Language.fetch_define(language, "id") == {:ok, "org.mal-lang.coreLang"}
+    assert Language.fetch_define(language, "version") == {:ok, "1.0.0"}
+
+    {:ok, iam} = Language.fetch_asset(language, "IAMObject")
+    assert iam.abstract
+    assert iam.parent == "Information"
+
+    {:ok, credentials} = Language.fetch_asset(language, "Credentials")
+    propagate = Enum.find(credentials.steps, &(&1.name == "propagateOneCredentialCompromised"))
+    [reach] = propagate.reaches
+    assert reach.step == "oneCredentialCompromised"
+
+    assert reach.expr ==
+             {:dot, {:dot, {:star, {:var, "credentials"}}, {:var, "identities"}}, {:var, "users"}}
+
+    assert length(Language.assets(language)) == 19
+  end
+
+  test "include stays inside the source tree and rejects a cycle" do
+    dir = Path.join(System.tmp_dir!(), "mal-include-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+
+    File.write!(Path.join(dir, "other.mal"), "category C { asset A { | s } }\n")
+
+    File.write!(Path.join(dir, "main.mal"), """
+    #id: "x"
+    #version: "1.0.0"
+    include "other.mal"
+    """)
+
+    assert {:ok, language} = Language.load(Path.join(dir, "main.mal"))
+    assert {:ok, _asset} = Language.fetch_asset(language, "A")
+
+    File.write!(Path.join(dir, "escape.mal"), """
+    #id: "x"
+    #version: "1.0.0"
+    include "../outside.mal"
+    """)
+
+    assert {:error, errors} = Language.load(Path.join(dir, "escape.mal"))
+    assert Enum.any?(errors, &(&1.construct == "include"))
+
+    File.write!(Path.join(dir, "loop.mal"), """
+    #id: "x"
+    #version: "1.0.0"
+    include "loop.mal"
+    """)
+
+    assert {:error, errors} = Language.load(Path.join(dir, "loop.mal"))
+    assert Enum.any?(errors, &(&1.message =~ "cycle"))
+  end
+
+  test "inheritance fixtures resolve extends and append" do
+    assert {:ok, inherited} =
+             Language.load("test/fixtures/upstream/mal-toolbox/attackstep_inherit.mal")
+
+    {:ok, bb} = Language.fetch_asset(inherited, "BB")
+    s1 = Enum.find(bb.steps, &(&1.name == "s1"))
+    assert Enum.map(s1.reaches, &{&1.role, &1.step}) == [{"c_of_A", "s2"}, {"c_of_B", "s2"}]
+
+    assert {:ok, overridden} =
+             Language.load("test/fixtures/upstream/mal-toolbox/attackstep_override.mal")
+
+    {:ok, final} = Language.fetch_asset(overridden, "FinalChild")
+    attack = Enum.find(final.steps, &(&1.name == "attackstep"))
+
+    assert Enum.map(attack.reaches, & &1.step) == [
+             "target1",
+             "target1",
+             "target2",
+             "target3",
+             "target4"
+           ]
   end
 
   test "association endpoints, duplicate steps, and missing fields use the compiler text" do
@@ -407,11 +458,11 @@ defmodule MAL.LanguageTest do
              #id: "x"
              #version: "1.0.0"
              category C {
-             abstract asset A { | s -> missing }
+             asset A { | s A> missing }
              }
              """)
 
-    assert Enum.map(errors, & &1.construct) == ["abstract"]
+    assert Enum.map(errors, & &1.construct) == ["causal"]
   end
 
   test "forward references resolve" do
@@ -542,12 +593,10 @@ defmodule MAL.LanguageTest do
     assert {:error, errors} =
              Language.load("test/fixtures/upstream/mal-toolbox/multiplicity_lang.mal")
 
-    assert Enum.any?(errors, &(&1.construct == "syntax"))
+    assert Enum.any?(errors, &(&1.construct == "causal"))
 
-    assert {:error, errors} =
+    assert {:ok, _language} =
              Language.load("test/fixtures/upstream/mal-toolbox/assocChainLang.mal")
-
-    assert Enum.any?(errors, &(&1.construct == "collect"))
   end
 
   test "the derived file differs from exampleLang only by the documented edits" do
@@ -685,6 +734,54 @@ defmodule MAL.LanguageTest do
     end
   end
 
+  test "extends names a missing parent and a cycle" do
+    assert {:error, [error]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A extends Missing { | s }
+             }
+             """)
+
+    assert error.construct == "extends"
+    assert error.message =~ "undefined asset 'Missing'"
+
+    assert {:error, errors} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C {
+               asset A extends B { | s }
+               asset B extends A { | t }
+             }
+             """)
+
+    assert Enum.all?(errors, &(&1.construct == "extends"))
+    assert Enum.any?(errors, &(&1.message =~ "inheritance cycle"))
+  end
+
+  test "include reports a missing file and a file that is too large" do
+    dir = Path.join(System.tmp_dir!(), "mal-include-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    path = Path.join(dir, "main.mal")
+    File.write!(path, ~s|include "gone.mal"\n|)
+    assert {:error, [error]} = Language.load(path)
+    assert error.construct == "include"
+    assert error.message =~ "gone.mal"
+
+    included = Path.join(dir, "body.mal")
+    File.write!(included, String.duplicate("\n", 200) <> "category C { asset A { | s } }\n")
+    File.write!(path, ~s|#id: "x"\n#version: "1.0.0"\ninclude "body.mal"\n|)
+    parent = File.read!(path)
+    assert {:error, [error]} = Language.load(path, max_bytes: byte_size(parent))
+    assert error.construct == "limit"
+    assert error.message =~ "body.mal"
+
+    File.write!(included, "{\n")
+    assert {:error, [%Error{construct: "syntax"}]} = Language.load(path)
+  end
+
   test "project requires id and version" do
     language = Language.new([], [], [])
     assert_raise ArgumentError, ~r/no #id define/, fn -> Language.project(language) end
@@ -708,9 +805,5 @@ defmodule MAL.LanguageTest do
       """)
 
     language
-  end
-
-  defp error?(errors, construct, line) do
-    Enum.any?(errors, &(&1.construct == construct and &1.span.line == line))
   end
 end

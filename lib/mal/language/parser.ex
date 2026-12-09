@@ -11,7 +11,7 @@ defmodule MAL.Language.Parser do
   alias MAL.Language.Define
   alias MAL.Language.Endpoint
   alias MAL.Language.Error
-  alias MAL.Language.Reach
+  alias MAL.Language.Expr
   alias MAL.Language.Span
 
   @doc """
@@ -28,9 +28,9 @@ defmodule MAL.Language.Parser do
   ## Returns
 
   `{:ok, raw, errors}` when the text is grammatically a document.
-  `raw` is a map with `:defines`, `:categories`, and `:associations`.
-  `errors` holds unsupported constructs and is empty when the text is
-  in the subset. `{:error, errors}` when the text is not grammatically
+  `raw` is a map with `:defines`, `:categories`, `:associations`, and
+  `:includes`. `errors` holds unsupported constructs and is empty when
+  the text is in the accepted grammar. `{:error, errors}` when the text is not grammatically
   valid. Unsupported constructs found before the failure are included,
   and the last error is the syntax error at the furthest point reached.
 
@@ -46,9 +46,9 @@ defmodule MAL.Language.Parser do
       iex> hd(raw.defines).span.file
       "lang.mal"
 
-      iex> {:ok, _raw, [error]} = MAL.Language.Parser.parse(~s(include "other.mal"\\n))
-      iex> error.construct
-      "include"
+      iex> {:ok, raw, []} = MAL.Language.Parser.parse(~s(include "other.mal"\\n))
+      iex> elem(hd(raw.includes), 0)
+      "other.mal"
 
       iex> {:error, [error]} = MAL.Language.Parser.parse("!!!\\n")
       iex> error.construct
@@ -148,31 +148,21 @@ defmodule MAL.Language.Parser do
     %Span{file: context.file, line: line, column: max(offset - line_start + 1, 1)}
   end
 
-  defp note_abstract(rest, _args, context, _line, _offset) do
+  defp note_include(rest, [path], context, _line, _offset) do
     {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "abstract", span)}
+    {rest, [{:include, path, span}], context}
   end
 
-  defp note_include(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "include", span)}
-  end
-
-  defp note_extends(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "extends", span)}
+  defp note_extends(rest, [name], context, _line, _offset) do
+    {_span, context} = pop_span(context)
+    {rest, [{:parent, name}], context}
   end
 
   defp note_meta(rest, args, context, _line, _offset) do
-    context =
-      if args == [] do
-        context
-      else
-        {span, context} = pop_span(context)
-        unsupported(context, "info", span)
-      end
-
-    {rest, [], context}
+    {_span, context} = pop_span(context)
+    pairs = args |> Enum.reverse() |> Enum.chunk_every(2)
+    info = Map.new(pairs, fn [key, value] -> {key, value} end)
+    {rest, [{:info, info}], context}
   end
 
   defp note_meta_absent(rest, _args, context, _line, _offset) do
@@ -180,43 +170,54 @@ defmodule MAL.Language.Parser do
   end
 
   defp note_causal(rest, [nil], context, _line, _offset) do
-    {rest, [], context}
+    {rest, [{:causal, nil}], context}
   end
 
   defp note_causal(rest, [mode], context, _line, _offset) do
     {span, context} = pop_span(context)
-    {rest, [], unsupported(context, Atom.to_string(mode), span)}
+    {rest, [{:causal, mode}], unsupported(context, Atom.to_string(mode), span)}
   end
 
-  defp note_present(rest, args, context, line, offset, construct) do
-    context =
-      if Enum.any?(args, &(&1 != nil)) do
-        unsupported(context, construct, end_span(context, line, offset))
-      else
-        context
-      end
-
-    {rest, [], context}
+  defp note_detector(rest, args, context, line, offset) do
+    if Enum.any?(args, &(&1 == :detector)) do
+      context = unsupported(context, "detector", end_span(context, line, offset))
+      {rest, [{:detector, true}], context}
+    else
+      {rest, [{:detector, false}], context}
+    end
   end
 
-  defp note_ttc(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "ttc", span)}
+  defp tag_ttc(rest, [text], context, _line, _offset) do
+    {rest, [{:ttc, String.trim(text)}], context}
   end
 
-  defp note_preconditions(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "precondition", span)}
+  defp tag_cia(rest, [text], context, _line, _offset) do
+    {rest, [{:cia, String.trim(text)}], context}
+  end
+
+  defp collect_tags(rest, args, context, _line, _offset) do
+    {rest, [{:tags, Enum.reverse(args)}], context}
+  end
+
+  defp note_preconditions(rest, [pairs], context, _line, _offset) do
+    {_span, context} = pop_span(context)
+    preconditions = Enum.map(pairs, fn {expr, span} -> %{expr: expr, span: span} end)
+    {rest, [{:pre, preconditions}], context}
   end
 
   defp finish_reaches(rest, [reaches, "reaches"], context, _line, _offset) do
     {_span, context} = pop_span(context)
-    {rest, [reaches], context}
+    {rest, [{:reaches, reaches, false}], context}
+  end
+
+  defp finish_reaches(rest, [reaches, "append"], context, _line, _offset) do
+    {_span, context} = pop_span(context)
+    {rest, [{:reaches, reaches, true}], context}
   end
 
   defp finish_reaches(rest, [_reaches, op], context, _line, _offset) do
     {span, context} = pop_span(context)
-    {rest, [[]], unsupported(context, op, span)}
+    {rest, [{:reaches, [], false}], unsupported(context, op, span)}
   end
 
   defp build_define(rest, [value, key], context, _line, _offset) do
@@ -226,40 +227,157 @@ defmodule MAL.Language.Parser do
 
   defp build_category(rest, args, context, _line, _offset) do
     {span, context} = pop_span(context)
-    [name | assets] = Enum.reverse(args)
-    {rest, [%Category{name: name, assets: assets, span: span}], context}
+    [name | props] = Enum.reverse(args)
+
+    info =
+      Enum.find_value(props, %{}, fn
+        {:info, info} -> info
+        _other -> nil
+      end)
+
+    assets = for %Asset{} = asset <- props, do: asset
+    {rest, [%Category{name: name, assets: assets, info: info, span: span}], context}
   end
 
-  defp build_asset(rest, [steps, name], context, _line, _offset) do
+  defp build_asset(rest, args, context, _line, _offset) do
     {span, context} = pop_span(context)
-    {rest, [%Asset{name: name, steps: steps, span: span}], context}
+    props = Enum.reverse(args)
+    name = Enum.find(props, &is_binary/1)
+    abstract = Enum.any?(props, &(&1 == :abstract))
+
+    parent =
+      Enum.find_value(props, fn
+        {:parent, parent} -> parent
+        _other -> nil
+      end)
+
+    info =
+      Enum.find_value(props, %{}, fn
+        {:info, info} -> info
+        _other -> nil
+      end)
+
+    {steps, lets} =
+      Enum.find_value(props, {[], []}, fn
+        {:body, steps, lets} -> {steps, lets}
+        _ -> nil
+      end)
+
+    asset = %Asset{
+      name: name,
+      steps: steps,
+      lets: lets,
+      abstract: abstract,
+      parent: parent,
+      info: info,
+      span: span
+    }
+
+    {rest, [asset], context}
   end
 
   defp collect_steps(rest, args, context, _line, _offset) do
-    steps = args |> Enum.reverse() |> Enum.filter(&match?(%AttackStep{}, &1))
-    {rest, [steps], context}
+    items = Enum.reverse(args)
+    steps = for %AttackStep{} = step <- items, do: step
+    lets = for %{name: _, expr: _} = let <- items, not is_struct(let), do: let
+    {rest, [{:body, steps, lets}], context}
   end
 
-  defp build_step(rest, [reaches, name, kind], context, _line, _offset) do
+  defp pack_tail(rest, args, context, _line, _offset) do
+    props =
+      Map.new(args, fn
+        {:tags, tags} -> {:tags, tags}
+        {:cia, cia} -> {:cia, cia}
+        {:ttc, ttc} -> {:ttc, ttc}
+        {:info, info} -> {:info, info}
+        {:pre, preconditions} -> {:pre, preconditions}
+        {:reaches, reaches, append} -> {:reaches, {reaches, append}}
+        {:causal, causal} -> {:causal, causal}
+        {:detector, detector} -> {:detector, detector}
+        name when is_binary(name) -> {:name, name}
+      end)
+
+    if props.causal in [:action, :effect] or props.detector do
+      {rest, [], context}
+    else
+      {reaches, append} = props.reaches
+
+      attrs = %{
+        name: props.name,
+        reaches: reaches,
+        append: append,
+        tags: Map.get(props, :tags, []),
+        cia: props.cia,
+        ttc: props.ttc,
+        info: Map.get(props, :info, %{}),
+        preconditions: props.pre
+      }
+
+      {rest, [attrs], context}
+    end
+  end
+
+  defp build_step(rest, [kind], context, _line, _offset) when is_atom(kind) do
+    {_span, context} = pop_span(context)
+    {rest, [], context}
+  end
+
+  defp build_step(rest, [%{} = attrs, kind], context, _line, _offset) do
     {span, context} = pop_span(context)
 
-    step = %AttackStep{name: name, kind: kind, reaches: reaches, span: span}
+    step = %AttackStep{
+      name: attrs.name,
+      kind: kind,
+      reaches: attrs.reaches,
+      append: attrs.append,
+      tags: attrs.tags,
+      cia: attrs.cia,
+      ttc: attrs.ttc,
+      info: attrs.info,
+      preconditions: attrs.preconditions,
+      span: span
+    }
+
     {rest, [step], context}
   end
 
-  defp drop_existence(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "existence", span)}
+  defp build_defense(rest, [], context, _line, _offset) do
+    {_span, context} = pop_span(context)
+    {rest, [], context}
   end
 
-  defp drop_defense(rest, _args, context, _line, _offset) do
-    {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "defense", span)}
+  defp build_defense(rest, [attrs], context, line, offset) do
+    build_step(rest, [attrs, :defense], context, line, offset)
   end
 
-  defp drop_let(rest, _args, context, _line, _offset) do
+  defp build_existence(rest, [marker], context, _line, _offset) when marker in ["E", "!E"] do
+    {_span, context} = pop_span(context)
+    {rest, [], context}
+  end
+
+  defp build_existence(rest, [attrs, "!E"], context, line, offset) do
+    build_step(rest, [attrs, :absence], context, line, offset)
+  end
+
+  defp build_existence(rest, [attrs, "E"], context, line, offset) do
+    build_step(rest, [attrs, :existence], context, line, offset)
+  end
+
+  defp build_let(rest, [text, name], context, _line, _offset) do
     {span, context} = pop_span(context)
-    {rest, [], unsupported(context, "let", span)}
+
+    case Expr.parse(text) do
+      {:ok, expr} ->
+        {rest, [%{name: name, expr: expr, span: span}], context}
+
+      {:error, message} ->
+        {rest, [], add_error(context, "let", message, span)}
+    end
+  end
+
+  defp build_association(rest, [{:info, info} | args], context, line, offset) do
+    {rest, [association], context} = build_association(rest, args, context, line, offset)
+    {rest, [%{association | info: info}], context}
   end
 
   defp build_association(
@@ -342,34 +460,62 @@ defmodule MAL.Language.Parser do
   defp identifier_expectation(<<"$" <> _>>), do: "invalid character '$' in identifier"
   defp identifier_expectation(_rest), do: "expected identifier"
 
-  defp tag_dot(rest, [name], context, _line, _offset) do
-    {rest, [{:dot, name}], context}
+  defp take_reach(rest, acc, context, _line, _offset) do
+    {text, rest} = consume_reach(rest, 0, [])
+    {rest, [text | acc], context}
   end
 
-  defp fold_reach(rest, args, context, _line, _offset) do
+  defp consume_reach("", _depth, acc), do: {finish_reach(acc), ""}
+
+  defp consume_reach(rest, 0, acc) when binary_part(rest, 0, 2) in ["//", "/*"] do
+    {finish_reach(acc), rest}
+  end
+
+  defp consume_reach(<<char, rest::binary>>, depth, acc) do
+    consume_reach_char(char, rest, depth, acc)
+  end
+
+  defp consume_reach_char(char, rest, 0, acc) when char in [?\n, ?,, ?}] do
+    {finish_reach(acc), <<char, rest::binary>>}
+  end
+
+  defp consume_reach_char(?\(, rest, depth, acc) do
+    consume_reach(rest, depth + 1, [?( | acc])
+  end
+
+  defp consume_reach_char(?\), rest, depth, acc) do
+    consume_reach(rest, max(depth - 1, 0), [?) | acc])
+  end
+
+  defp consume_reach_char(char, rest, depth, acc) do
+    consume_reach(rest, depth, [char | acc])
+  end
+
+  defp finish_reach(acc) do
+    acc |> Enum.reverse() |> IO.iodata_to_binary() |> String.trim()
+  end
+
+  defp parse_reaches(rest, [text], context, _line, _offset) do
     {span, context} = pop_span(context)
-    [name | suffixes] = Enum.reverse(args)
 
-    case suffixes do
-      [] ->
-        {rest, [%Reach{role: nil, step: name, span: span}], context}
-
-      [{:dot, step}] ->
-        {rest, [%Reach{role: name, step: step, span: span}], context}
-
-      _other ->
-        {rest, [], unsupported(context, reach_construct(suffixes), span)}
+    case Expr.reaches(text, span) do
+      {:ok, reaches} -> {rest, reaches, context}
+      {:error, message} -> {rest, [], add_error(context, "reach", message, span)}
     end
   end
 
-  defp reach_construct(suffixes) do
-    cond do
-      Enum.any?(suffixes, &(&1 == :star)) -> "transitive"
-      Enum.any?(suffixes, &(&1 == :filter)) -> "type_filter"
-      Enum.any?(suffixes, &(&1 == :set)) -> "set"
-      Enum.any?(suffixes, &(&1 == :call)) -> "call"
-      true -> "collect"
+  defp parse_asset_expr(rest, [text], context, _line, _offset) do
+    {span, context} = pop_span(context)
+
+    case Expr.parse(text) do
+      {:ok, expr} -> {rest, [{expr, span}], context}
+      {:error, message} -> {rest, [], add_error(context, "reach", message, span)}
     end
+  end
+
+  defp add_error(context, construct, message, span) do
+    error = %Error{construct: construct, message: message, span: span}
+    %{context | errors: [error | context.errors]}
   end
 
   defp collect_reaches(rest, args, context, _line, _offset) do
@@ -385,6 +531,11 @@ defmodule MAL.Language.Parser do
       associations:
         Enum.flat_map(items, fn
           {:associations, list} -> list
+          _other -> []
+        end),
+      includes:
+        Enum.flat_map(items, fn
+          {:include, path, span} -> [{path, span}]
           _other -> []
         end)
     }
@@ -496,33 +647,19 @@ defmodule MAL.Language.Parser do
   )
 
   defcombinatorp(
-    :reach_suffix,
-    ignore(parsec(:spaces))
-    |> choice([
-      ignore(string("."))
-      |> ignore(parsec(:spaces))
-      |> concat(parsec(:raw_identifier))
-      |> post_traverse({:tag_dot, []}),
-      string("*") |> replace(:star),
-      parsec(:skip_brackets) |> replace(:filter),
-      parsec(:skip_parens) |> replace(:call),
-      choice([
-        string("\\/"),
-        string("/\\"),
-        string("-") |> lookahead_not(string(">"))
-      ])
-      |> ignore(parsec(:spaces))
-      |> concat(parsec(:reach_expr))
-      |> replace(:set)
-    ])
+    :reach_text,
+    lookahead(ascii_char([?a..?z, ?A..?Z, ?0..?9, ?_, ?(]))
+    |> post_traverse({:take_reach, []})
   )
 
   defcombinatorp(
     :reach_expr,
-    spanned.(
-      parsec(:raw_identifier) |> repeat(parsec(:reach_suffix)),
-      :fold_reach
-    )
+    spanned.(parsec(:reach_text), :parse_reaches)
+  )
+
+  defcombinatorp(
+    :asset_expr,
+    spanned.(parsec(:reach_text), :parse_asset_expr)
   )
 
   defcombinatorp(
@@ -555,11 +692,23 @@ defmodule MAL.Language.Parser do
   )
 
   defcombinatorp(
+    :expr_list,
+    parsec(:asset_expr)
+    |> repeat(
+      ignore(parsec(:spaces))
+      |> ignore(string(","))
+      |> ignore(parsec(:spaces))
+      |> parsec(:asset_expr)
+    )
+    |> post_traverse({:collect_reaches, []})
+  )
+
+  defcombinatorp(
     :preconditions,
     spanned.(
       ignore(string("<-"))
       |> ignore(parsec(:spaces))
-      |> concat(parsec(:reach_list)),
+      |> concat(parsec(:expr_list)),
       :note_preconditions
     )
   )
@@ -580,23 +729,30 @@ defmodule MAL.Language.Parser do
       |> ignore(string("@"))
       |> parsec(:raw_identifier)
     )
-    |> post_traverse({:note_present, ["tag"]})
+    |> post_traverse({:collect_tags, []})
   )
 
   defcombinatorp(
     :optional_cia,
     choice([
-      parsec(:skip_braces) |> replace(:cia),
-      empty() |> replace(nil)
+      ignore(string("{"))
+      |> repeat(lookahead_not(string("}")) |> utf8_char([]) |> map({:utf8_to_binary, []}))
+      |> ignore(string("}"))
+      |> post_traverse({:join_chars, []})
+      |> post_traverse({:tag_cia, []}),
+      empty() |> replace({:cia, nil})
     ])
-    |> post_traverse({:note_present, ["cia"]})
   )
 
   defcombinatorp(
     :optional_ttc,
     choice([
-      spanned.(parsec(:skip_brackets), :note_ttc),
-      empty()
+      ignore(string("["))
+      |> repeat(lookahead_not(string("]")) |> utf8_char([]) |> map({:utf8_to_binary, []}))
+      |> ignore(string("]"))
+      |> post_traverse({:join_chars, []})
+      |> post_traverse({:tag_ttc, []}),
+      empty() |> replace({:ttc, nil})
     ])
   )
 
@@ -608,7 +764,7 @@ defmodule MAL.Language.Parser do
           ignore(parsec(:spaces))
           |> concat(parsec(:raw_identifier))
           |> ignore(parsec(:spaces))
-          |> concat(keyword.("info"))
+          |> ignore(keyword.("info"))
           |> ignore(parsec(:spaces))
           |> ignore(string(":"))
           |> ignore(parsec(:spaces))
@@ -647,7 +803,7 @@ defmodule MAL.Language.Parser do
       |> replace(:detector),
       empty() |> replace(nil)
     ])
-    |> post_traverse({:note_present, ["detector"]})
+    |> post_traverse({:note_detector, []})
   )
 
   defcombinatorp(
@@ -668,16 +824,17 @@ defmodule MAL.Language.Parser do
     |> concat(
       choice([
         parsec(:preconditions),
-        empty()
+        empty() |> replace({:pre, []})
       ])
     )
     |> ignore(parsec(:spaces))
     |> concat(
       choice([
         parsec(:reaches_clause),
-        empty() |> replace([])
+        empty() |> replace({:reaches, [], false})
       ])
     )
+    |> post_traverse({:pack_tail, []})
   )
 
   defcombinatorp(
@@ -703,7 +860,7 @@ defmodule MAL.Language.Parser do
         |> string(":")
       )
       |> concat(parsec(:step_tail)),
-      :drop_defense
+      :build_defense
     )
   )
 
@@ -715,21 +872,21 @@ defmodule MAL.Language.Parser do
         string("E") |> lookahead_not(ascii_char([?a..?z, ?A..?Z, ?0..?9, ?_]))
       ])
       |> concat(parsec(:step_tail)),
-      :drop_existence
+      :build_existence
     )
   )
 
   defcombinatorp(
     :let_step,
     spanned.(
-      keyword.("let")
+      ignore(keyword.("let"))
       |> ignore(parsec(:spaces))
       |> concat(parsec(:raw_identifier))
       |> ignore(parsec(:spaces))
       |> ignore(string("="))
       |> ignore(parsec(:spaces))
-      |> concat(parsec(:reach_expr)),
-      :drop_let
+      |> concat(parsec(:reach_text)),
+      :build_let
     )
   )
 
@@ -744,17 +901,9 @@ defmodule MAL.Language.Parser do
   )
 
   defcombinatorp(
-    :abstract_prefix,
-    spanned.(
-      keyword.("abstract") |> ignore(parsec(:spaces)),
-      :note_abstract
-    )
-  )
-
-  defcombinatorp(
     :extends_clause,
     spanned.(
-      keyword.("extends")
+      ignore(keyword.("extends"))
       |> ignore(parsec(:spaces))
       |> concat(parsec(:raw_identifier))
       |> ignore(parsec(:spaces)),
@@ -764,26 +913,28 @@ defmodule MAL.Language.Parser do
 
   defcombinatorp(
     :asset,
-    optional(parsec(:abstract_prefix))
-    |> concat(
-      spanned.(
-        ignore(keyword.("asset"))
+    spanned.(
+      optional(
+        keyword.("abstract")
         |> ignore(parsec(:spaces))
-        |> concat(parsec(:raw_identifier))
-        |> ignore(parsec(:spaces))
-        |> concat(optional(parsec(:extends_clause)))
-        |> concat(parsec(:metas))
-        |> ignore(parsec(:spaces))
-        |> post_traverse({:expect_asset_brace, []})
-        |> ignore(string("{"))
-        |> concat(
-          repeat(ignore(parsec(:spaces)) |> parsec(:asset_item))
-          |> post_traverse({:collect_steps, []})
-        )
-        |> ignore(parsec(:spaces))
-        |> ignore(string("}")),
-        :build_asset
+        |> replace(:abstract)
       )
+      |> ignore(keyword.("asset"))
+      |> ignore(parsec(:spaces))
+      |> concat(parsec(:raw_identifier))
+      |> ignore(parsec(:spaces))
+      |> concat(optional(parsec(:extends_clause)))
+      |> concat(parsec(:metas))
+      |> ignore(parsec(:spaces))
+      |> post_traverse({:expect_asset_brace, []})
+      |> ignore(string("{"))
+      |> concat(
+        repeat(ignore(parsec(:spaces)) |> parsec(:asset_item))
+        |> post_traverse({:collect_steps, []})
+      )
+      |> ignore(parsec(:spaces))
+      |> ignore(string("}")),
+      :build_asset
     )
   )
 
@@ -886,7 +1037,7 @@ defmodule MAL.Language.Parser do
   defcombinatorp(
     :include_decl,
     spanned.(
-      keyword.("include")
+      ignore(keyword.("include"))
       |> ignore(parsec(:spaces))
       |> concat(parsec(:string_literal)),
       :note_include
