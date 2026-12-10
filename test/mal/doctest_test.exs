@@ -25,4 +25,15 @@ defmodule MAL.DoctestTest do
   doctest MAL.AttackGraph
   doctest MAL.AttackGraph.Node
   doctest MAL.AttackGraph.Error
+  doctest MAL.ThreatModel
+  doctest MAL.ThreatModel.Element
+  doctest MAL.ThreatModel.Data
+  doctest MAL.ThreatModel.Assumption
+  doctest MAL.ThreatModel.Override
+  doctest MAL.Threat
+  doctest MAL.Threat.Rule
+  doctest MAL.Threat.Finding
+  doctest MAL.Threat.Analysis
+  doctest MAL.Threat.Error
+  doctest MAL.Threat.Rules
 end

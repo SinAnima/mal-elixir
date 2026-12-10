@@ -142,7 +142,7 @@ These repositories are frozen. They were not executed. Maven is not installed he
 ## pytm
 
 - Owner: OWASP
-- Purpose: architectural threat catalog and condition language for a later stage. Inventory only. The catalog is not copied into this repository.
+- Purpose: architectural threat catalog and condition language. Version 0.3.0 vendors `threats.json` and evaluates it. The catalog copy, its sha256, and the MIT plus CAPEC notice are in `test/fixtures/upstream/pytm/PROVENANCE.md` and `NOTICE`.
 - URL: https://github.com/OWASP/pytm
 - Tag: `v1.4.1` (commit date 2026-11-01, message `Prepare release 1.4.1`)
 - SHA: `5c0ecddb0c17686f9efc8dd1fa4211e4461fe2fe`

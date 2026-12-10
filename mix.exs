@@ -1,7 +1,7 @@
 defmodule MAL.MixProject do
   use Mix.Project
 
-  @version "0.2.0"
+  @version "0.3.0"
   @source_url "https://github.com/SinAnima/mal-elixir"
 
   def project do
@@ -25,7 +25,9 @@ defmodule MAL.MixProject do
           MAL.AssociationLanguage,
           MAL.BlockLanguage,
           MAL.TutorialLanguage,
-          MAL.CompilerProjection
+          MAL.CompilerProjection,
+          MAL.Threat.Translate,
+          Mix.Tasks.Mal.Threat.Translate
         ]
       ]
     ]
@@ -61,7 +63,7 @@ defmodule MAL.MixProject do
 
   defp description do
     """
-    Parser, instance models, and logical attack graphs for a documented subset of the Meta Attack Language.
+    Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the Meta Attack Language.
     """
   end
 
@@ -85,9 +87,11 @@ defmodule MAL.MixProject do
         "docs/articles/language-model-attack-graph.md",
         "docs/articles/datalog-and-mal.md",
         "docs/articles/beam-semantics.md",
+        "docs/articles/architectural-findings.md",
         "docs/COMPATIBILITY.md",
         "docs/UPSTREAM.md",
         "docs/guides/language.md",
+        "docs/guides/threat-models.md",
         "docs/guides/reference-tooling.md",
         "docs/examples/declaring-a-language.livemd",
         "CHANGELOG.md"
@@ -98,6 +102,7 @@ defmodule MAL.MixProject do
           "docs/articles/language-model-attack-graph.md",
           "docs/articles/datalog-and-mal.md",
           "docs/articles/beam-semantics.md",
+          "docs/articles/architectural-findings.md",
           "docs/COMPATIBILITY.md",
           "docs/UPSTREAM.md"
         ],
@@ -105,6 +110,7 @@ defmodule MAL.MixProject do
           "docs/guides/language.md",
           "docs/guides/models.md",
           "docs/guides/attack-graphs.md",
+          "docs/guides/threat-models.md",
           "docs/guides/reference-tooling.md"
         ],
         "Examples & Livebooks": ["docs/examples/declaring-a-language.livemd"],
@@ -113,7 +119,13 @@ defmodule MAL.MixProject do
       groups_for_modules: [
         API: ~r/^MAL(\.|$)/
       ],
-      nest_modules_by_prefix: [MAL.Language, MAL.Model, MAL.AttackGraph],
+      nest_modules_by_prefix: [
+        MAL.Language,
+        MAL.Model,
+        MAL.AttackGraph,
+        MAL.Threat,
+        MAL.ThreatModel
+      ],
       source_ref: "v#{@version}"
     ]
   end

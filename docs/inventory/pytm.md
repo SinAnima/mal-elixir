@@ -1,6 +1,6 @@
 # pytm inventory
 
-Pin: OWASP/pytm `v1.4.1` at `5c0ecddb0c17686f9efc8dd1fa4211e4461fe2fe`. License: MIT, with the CAPEC grant and disclaimer copied in `LICENSE`. The catalog is not imported. `master` at `35a9f9f6` is not the pin.
+Pin: OWASP/pytm `v1.4.1` at `5c0ecddb0c17686f9efc8dd1fa4211e4461fe2fe`. License: MIT, with the CAPEC grant and disclaimer copied in `LICENSE`. The catalog is vendored at `test/fixtures/upstream/pytm/threats.json` and translated into `MAL.Threat.Catalog`. `master` at `35a9f9f6` is not the pin.
 
 ## Catalog
 
@@ -57,4 +57,213 @@ Tests next to the pin:
 - `tests/test_pydantic_models.py`
 - `tests/test_private_func.py`
 
-None of these tests were executed. Python 3.11 or newer, Graphviz, and Java are pytm's own requirements and are not requirements of the Mix package.
+The semantic tests are ported. DOT and PlantUML bytes, `test_private_func.py`, and the Pydantic set-coercion tests are not. Python is the oracle that produced `test/fixtures/upstream/pytm/oracle.json`. It is not a requirement of the Mix package. Graphviz and Java are not used.
+
+## Fields and defaults
+
+Taken from the pydantic models at pytm `v1.4.1` (`5c0ecddb`). A class lists the fields it declares. Asset classes also have the Element fields, and Server, Process, Datastore, ExternalEntity, Lambda, LLM, and Agent also have the Asset fields. Omitted controls use the Controls defaults below. An unknown field or control is an error. `lifetime` on a JSON data object is stored as its own field and is not `credentialsLife`.
+
+### Element
+
+| Field | Default |
+| --- | --- |
+| `name` | `required` |
+| `description` | `''` |
+| `inBoundary` | `None` |
+| `inScope` | `True` |
+| `maxClassification` | `UNKNOWN` |
+| `minTLSVersion` | `NONE` |
+| `findings` | `[]` |
+| `overrides` | `[]` |
+| `assumptions` | `[]` |
+| `levels` | `{0}` |
+| `sourceFiles` | `[]` |
+| `controls` | Controls defaults |
+| `severity` | `0` |
+| `uuid` | generated |
+| `is_drawn` | `False` |
+
+### Boundary
+
+No fields beyond its parent.
+
+### Actor
+
+| Field | Default |
+| --- | --- |
+| `port` | `-1` |
+| `protocol` | `''` |
+| `data` | empty |
+| `inputs` | `[]` |
+| `outputs` | `[]` |
+| `isAdmin` | `False` |
+
+### Asset
+
+| Field | Default |
+| --- | --- |
+| `port` | `-1` |
+| `protocol` | `''` |
+| `data` | empty |
+| `inputs` | `[]` |
+| `outputs` | `[]` |
+| `onAWS` | `False` |
+| `handlesResources` | `False` |
+| `usesEnvironmentVariables` | `False` |
+| `OS` | `''` |
+
+### Server
+
+| Field | Default |
+| --- | --- |
+| `usesSessionTokens` | `False` |
+| `usesCache` | `False` |
+| `usesVPN` | `False` |
+| `usesXMLParser` | `False` |
+
+### ExternalEntity
+
+| Field | Default |
+| --- | --- |
+| `hasPhysicalAccess` | `False` |
+
+### Process
+
+| Field | Default |
+| --- | --- |
+| `codeType` | `'Unmanaged'` |
+| `implementsCommunicationProtocol` | `False` |
+| `tracksExecutionFlow` | `False` |
+| `implementsAPI` | `False` |
+| `environment` | `''` |
+| `allowsClientSideScripting` | `False` |
+
+### Datastore
+
+| Field | Default |
+| --- | --- |
+| `onRDS` | `False` |
+| `storesLogData` | `False` |
+| `storesPII` | `False` |
+| `storesSensitiveData` | `False` |
+| `isSQL` | `True` |
+| `isShared` | `False` |
+| `hasWriteAccess` | `False` |
+| `type` | `UNKNOWN` |
+
+### Lambda
+
+| Field | Default |
+| --- | --- |
+| `environment` | `''` |
+| `implementsAPI` | `False` |
+
+### LLM
+
+| Field | Default |
+| --- | --- |
+| `isThirdParty` | `True` |
+| `isSelfHosted` | `False` |
+| `processesPersonalData` | `False` |
+| `retainsUserData` | `False` |
+| `hasAgentCapabilities` | `False` |
+| `hasAccessToSensitiveSystems` | `False` |
+| `executesCode` | `False` |
+| `hasContentFiltering` | `False` |
+| `hasSystemPrompt` | `True` |
+| `processesUntrustedInput` | `True` |
+| `hasRAG` | `False` |
+| `hasFineTuning` | `False` |
+
+### Agent
+
+| Field | Default |
+| --- | --- |
+| `usesExternalTools` | `False` |
+| `validatesToolLaunchConfig` | `False` |
+
+### Dataflow
+
+| Field | Default |
+| --- | --- |
+| `source` | `required` |
+| `sink` | `required` |
+| `isResponse` | `False` |
+| `response` | `None` |
+| `responseTo` | `None` |
+| `srcPort` | `-1` |
+| `dstPort` | `-1` |
+| `tlsVersion` | `NONE` |
+| `protocol` | `''` |
+| `data` | empty |
+| `order` | `-1` |
+| `implementsCommunicationProtocol` | `False` |
+| `note` | `''` |
+| `usesVPN` | `False` |
+| `usesSessionTokens` | `False` |
+
+### Data
+
+| Field | Default |
+| --- | --- |
+| `name` | `required` |
+| `description` | `''` |
+| `format` | `''` |
+| `classification` | `UNKNOWN` |
+| `isPII` | `False` |
+| `isCredentials` | `False` |
+| `credentialsLife` | `NONE` |
+| `isStored` | `False` |
+| `isDestEncryptedAtRest` | `False` |
+| `isSourceEncryptedAtRest` | `False` |
+| `carriedBy` | `[]` |
+| `processedBy` | `[]` |
+
+### Controls
+
+| Field | Default |
+| --- | --- |
+| `authenticatesDestination` | `False` |
+| `authenticatesSource` | `False` |
+| `authenticationScheme` | `''` |
+| `authorizesSource` | `False` |
+| `checksDestinationRevocation` | `False` |
+| `checksInputBounds` | `False` |
+| `definesConnectionTimeout` | `False` |
+| `disablesDTD` | `False` |
+| `disablesiFrames` | `False` |
+| `encodesHeaders` | `False` |
+| `encodesOutput` | `False` |
+| `encryptsCookies` | `False` |
+| `encryptsSessionData` | `False` |
+| `handlesCrashes` | `False` |
+| `handlesInterruptions` | `False` |
+| `handlesResourceConsumption` | `False` |
+| `hasAccessControl` | `False` |
+| `implementsAuthenticationScheme` | `False` |
+| `implementsCSRFToken` | `False` |
+| `implementsNonce` | `False` |
+| `implementsPOLP` | `False` |
+| `implementsServerSideValidation` | `False` |
+| `implementsStrictHTTPValidation` | `False` |
+| `invokesScriptFilters` | `False` |
+| `isEncrypted` | `False` |
+| `isEncryptedAtRest` | `False` |
+| `isHardened` | `False` |
+| `isResilient` | `False` |
+| `providesConfidentiality` | `False` |
+| `providesIntegrity` | `False` |
+| `sanitizesInput` | `False` |
+| `tracksExecutionFlow` | `False` |
+| `usesCodeSigning` | `False` |
+| `usesEncryptionAlgorithm` | `''` |
+| `usesMFA` | `False` |
+| `usesParameterizedInput` | `False` |
+| `usesSecureFunctions` | `False` |
+| `usesStrongSessionIdentifiers` | `False` |
+| `usesVPN` | `False` |
+| `validatesContentType` | `False` |
+| `validatesHeaders` | `False` |
+| `validatesInput` | `False` |
+| `verifySessionIdentifiers` | `False` |
+

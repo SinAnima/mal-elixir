@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+Evaluates a pytm v1.4.1 architecture. `MAL.ThreatModel` holds boundaries,
+elements, data, and flows. `MAL.Threat.evaluate/2` returns findings for
+the 113 active catalog rules. AC22 is translated and skipped because it
+is deprecated. A finding is not an attack-graph node, and a pytm element
+is not a `MAL.Model` asset.
+
+`prepare/1` sorts flows, links responses, and applies the pytm defaults
+before findings, diagrams, or the report. Mermaid data-flow and sequence
+diagrams, the Markdown report, and JSON encoding read that prepared
+model. The Mix tasks `mal.threat.report`, `dfd`, `seq`, `json`, `list`,
+`elements`, `describe`, `rule`, and `stale` read a JSON model and do not
+start Python.
+
+The catalog and the example `tm.py` system match pytm `TM.check` and
+`TM.resolve` at `5c0ecddb`. A source path that leaves the model directory
+is rejected.
+
 ## 0.2.0 (2026-12-08)
 
 Loads instance models and builds a logical attack graph. coreLang 1.0.0
