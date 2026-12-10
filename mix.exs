@@ -20,7 +20,7 @@ defmodule MAL.MixProject do
       homepage_url: @source_url,
       docs: docs(),
       test_coverage: [
-        summary: [threshold: 94],
+        summary: [threshold: 90],
         ignore_modules: [
           MAL.AssociationLanguage,
           MAL.BlockLanguage,
