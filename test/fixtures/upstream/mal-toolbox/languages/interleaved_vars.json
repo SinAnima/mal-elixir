@@ -1,0 +1,278 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "AssetA": {
+        "name": "AssetA",
+        "associations": {
+            "fieldB": {
+                "name": "InterleaveVarsAssoc",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "fieldA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "fieldB",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "testStepA": {
+                "name": "testStepA",
+                "type": "or",
+                "asset": "AssetA",
+                "ttc": null,
+                "own_children": {
+                    "AssetA:testStepA": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldB",
+                                        "asset type": "AssetB"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldA",
+                                        "asset type": "AssetA"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ],
+                    "AssetB:testStepB": [
+                        {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldB",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "AssetA:testStepA": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldB",
+                                        "asset type": "AssetB"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldA",
+                                        "asset type": "AssetA"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ],
+                    "AssetB:testStepB": [
+                        {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldB",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {
+            "A1": [
+                "AssetB",
+                {
+                    "InterleaveVarsAssoc": {
+                        "fieldname": "fieldB",
+                        "asset type": "AssetB"
+                    },
+                    "type": "field"
+                }
+            ],
+            "A2": [
+                "AssetA",
+                {
+                    "collect": {
+                        "left": {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldB",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        },
+                        "right": {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldA",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        }
+                    },
+                    "type": "collect"
+                }
+            ]
+        },
+        "is_abstract": false
+    },
+    "AssetB": {
+        "name": "AssetB",
+        "associations": {
+            "fieldA": {
+                "name": "InterleaveVarsAssoc",
+                "info": {},
+                "left": {
+                    "asset": "AssetA",
+                    "fieldname": "fieldA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "AssetB",
+                    "fieldname": "fieldB",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "testStepB": {
+                "name": "testStepB",
+                "type": "or",
+                "asset": "AssetB",
+                "ttc": null,
+                "own_children": {
+                    "AssetA:testStepA": [
+                        {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldA",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetB:testStepB": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldA",
+                                        "asset type": "AssetA"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldB",
+                                        "asset type": "AssetB"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "AssetA:testStepA": [
+                        {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldA",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        }
+                    ],
+                    "AssetB:testStepB": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldA",
+                                        "asset type": "AssetA"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "InterleaveVarsAssoc": {
+                                        "fieldname": "fieldB",
+                                        "asset type": "AssetB"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {
+            "B1": [
+                "AssetA",
+                {
+                    "InterleaveVarsAssoc": {
+                        "fieldname": "fieldA",
+                        "asset type": "AssetA"
+                    },
+                    "type": "field"
+                }
+            ],
+            "B2": [
+                "AssetB",
+                {
+                    "collect": {
+                        "left": {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldA",
+                                "asset type": "AssetA"
+                            },
+                            "type": "field"
+                        },
+                        "right": {
+                            "InterleaveVarsAssoc": {
+                                "fieldname": "fieldB",
+                                "asset type": "AssetB"
+                            },
+                            "type": "field"
+                        }
+                    },
+                    "type": "collect"
+                }
+            ]
+        },
+        "is_abstract": false
+    }
+}

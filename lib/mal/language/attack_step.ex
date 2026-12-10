@@ -14,10 +14,18 @@ defmodule MAL.Language.AttackStep do
   - `append` is true when `+>` adds these reaches to an inherited step.
   - `tags` is a list of binaries such as `"hidden"`.
   - `cia` is the text inside `{C,I,A}`, or `nil`.
-  - `ttc` is the text inside the time-to-compromise brackets, or `nil`.
-    It is stored and not sampled.
+  - `ttc` is the compiler's time-to-compromise value, or `nil`. A function
+    is `%{"type" => "function", "name" => name, "arguments" => numbers}`.
+    Arithmetic uses `"addition"`, `"subtraction"`, `"multiplication"`,
+    `"division"`, or `"exponentiation"` with `"lhs"` and `"rhs"`. It is
+    stored and not sampled.
   - `info` maps an audience to its text.
-  - `preconditions` is a list of `%{expr, span}` asset expressions from `<-`.
+  - `preconditions` is the resolved `<-` list. `own_preconditions` is the
+    list written on this asset.
+  - `reaches` is the resolved target list. `own_reaches` is the list
+    written on this asset. `overrides` is true when those reaches were
+    written with `->`. `inherits` is `"Parent:step"` when the step comes
+    from the parent asset, or `nil`.
   - `span` is a `MAL.Language.Span` or `nil`.
 
   ## Example
@@ -39,7 +47,11 @@ defmodule MAL.Language.AttackStep do
     cia: nil,
     ttc: nil,
     info: %{},
-    preconditions: []
+    preconditions: [],
+    own_reaches: [],
+    own_preconditions: [],
+    overrides: false,
+    inherits: nil
   ]
 
   @type kind :: :or | :and | :defense | :existence | :absence
@@ -54,8 +66,12 @@ defmodule MAL.Language.AttackStep do
           append: boolean(),
           tags: [String.t()],
           cia: String.t() | nil,
-          ttc: String.t() | nil,
+          ttc: map() | nil,
           info: %{optional(String.t()) => String.t()},
-          preconditions: [precondition()]
+          preconditions: [precondition()],
+          own_reaches: [MAL.Language.Reach.t()],
+          own_preconditions: [precondition()],
+          overrides: boolean(),
+          inherits: String.t() | nil
         }
 end

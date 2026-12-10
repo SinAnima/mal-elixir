@@ -131,5 +131,6 @@ true = is_nil(missing.span)
   }
   """)
 
-"HardAndCertain" = hd(hd(hd(language.categories).assets).steps).ttc
+%{"type" => "function", "name" => "HardAndCertain", "arguments" => []} =
+  hd(hd(hd(language.categories).assets).steps).ttc
 ```

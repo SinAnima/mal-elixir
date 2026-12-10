@@ -13,6 +13,7 @@ defmodule MAL.Language.Parser do
   alias MAL.Language.Error
   alias MAL.Language.Expr
   alias MAL.Language.Span
+  alias MAL.Language.TTC
 
   @doc """
   Parses `source`.
@@ -187,8 +188,21 @@ defmodule MAL.Language.Parser do
     end
   end
 
-  defp tag_ttc(rest, [text], context, _line, _offset) do
-    {rest, [{:ttc, String.trim(text)}], context}
+  defp tag_ttc(rest, [text], context, {line, line_start}, offset) do
+    case TTC.parse(String.trim(text)) do
+      {:ok, compiled} ->
+        {rest, [{:ttc, compiled}], context}
+
+      {:error, message} ->
+        span = %Span{
+          file: context.file,
+          line: line,
+          column: max(offset - line_start + 1, 1)
+        }
+
+        error = %Error{construct: "syntax", message: "syntax error: #{message}", span: span}
+        {rest, [{:ttc, nil}], %{context | errors: [error | context.errors]}}
+    end
   end
 
   defp tag_cia(rest, [text], context, _line, _offset) do
@@ -263,6 +277,8 @@ defmodule MAL.Language.Parser do
         _ -> nil
       end)
 
+    lets = Enum.map(lets, &Map.merge(&1, %{declared: true, owner: name}))
+
     asset = %Asset{
       name: name,
       steps: steps,
@@ -335,6 +351,9 @@ defmodule MAL.Language.Parser do
       ttc: attrs.ttc,
       info: attrs.info,
       preconditions: attrs.preconditions,
+      own_reaches: attrs.reaches,
+      own_preconditions: attrs.preconditions,
+      overrides: attrs.reaches != [] and not attrs.append,
       span: span
     }
 

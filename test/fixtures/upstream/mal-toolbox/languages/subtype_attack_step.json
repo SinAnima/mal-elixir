@@ -1,0 +1,227 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "BaseAsset": {
+        "name": "BaseAsset",
+        "associations": {
+            "field2": {
+                "name": "SubtypeTestAssoc",
+                "info": {},
+                "left": {
+                    "asset": "BaseAsset",
+                    "fieldname": "field1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "OtherAsset",
+                    "fieldname": "field2",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "base_step1": {
+                "name": "base_step1",
+                "type": "or",
+                "asset": "BaseAsset",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "OtherAsset:other_step1": [
+                        {
+                            "SubtypeTestAssoc": {
+                                "fieldname": "field2",
+                                "asset type": "OtherAsset"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "base_step2": {
+                "name": "base_step2",
+                "type": "or",
+                "asset": "BaseAsset",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [
+            "SubAsset"
+        ],
+        "variables": {},
+        "is_abstract": false
+    },
+    "SubAsset": {
+        "name": "SubAsset",
+        "associations": {},
+        "attack_steps": {
+            "subasset_step1": {
+                "name": "subasset_step1",
+                "type": "or",
+                "asset": "SubAsset",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "OtherAsset:other_step1": [
+                        {
+                            "subType": "SubAsset",
+                            "expression": {
+                                "SubtypeTestAssoc": {
+                                    "fieldname": "field2",
+                                    "asset type": "OtherAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "subType"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "base_step1": {
+                "name": "base_step1",
+                "type": "or",
+                "asset": "SubAsset",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": "BaseAsset:base_step1",
+                "tags": [],
+                "detectors": {}
+            },
+            "base_step2": {
+                "name": "base_step2",
+                "type": "or",
+                "asset": "SubAsset",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "OtherAsset:other_step1": [
+                        {
+                            "subType": "SubAsset",
+                            "expression": {
+                                "SubtypeTestAssoc": {
+                                    "fieldname": "field2",
+                                    "asset type": "OtherAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "subType"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": "BaseAsset:base_step2",
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "BaseAsset",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "OtherAsset": {
+        "name": "OtherAsset",
+        "associations": {
+            "field1": {
+                "name": "SubtypeTestAssoc",
+                "info": {},
+                "left": {
+                    "asset": "BaseAsset",
+                    "fieldname": "field1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "OtherAsset",
+                    "fieldname": "field2",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "other_step1": {
+                "name": "other_step1",
+                "type": "or",
+                "asset": "OtherAsset",
+                "ttc": null,
+                "own_children": {
+                    "SubAsset:subasset_step1": [
+                        {
+                            "subType": "SubAsset",
+                            "expression": {
+                                "SubtypeTestAssoc": {
+                                    "fieldname": "field1",
+                                    "asset type": "BaseAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "subType"
+                        }
+                    ],
+                    "SubAsset:base_step2": [
+                        {
+                            "subType": "SubAsset",
+                            "expression": {
+                                "SubtypeTestAssoc": {
+                                    "fieldname": "field1",
+                                    "asset type": "BaseAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "subType"
+                        }
+                    ],
+                    "BaseAsset:base_step1": [
+                        {
+                            "SubtypeTestAssoc": {
+                                "fieldname": "field1",
+                                "asset type": "BaseAsset"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

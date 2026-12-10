@@ -25,6 +25,18 @@ defmodule MAL.AttackGraph.Ground do
     end
   end
 
+  defp node_ttc(asset, %{kind: :defense, name: name, ttc: ttc}) do
+    case Map.fetch(asset.defenses, name) do
+      {:ok, value} ->
+        %{"type" => "function", "name" => "Bernoulli", "arguments" => [value * 1.0]}
+
+      :error ->
+        ttc
+    end
+  end
+
+  defp node_ttc(_asset, step), do: step.ttc
+
   defp draft(assets, language) do
     assets
     |> Enum.sort_by(& &1.id)
@@ -43,7 +55,7 @@ defmodule MAL.AttackGraph.Ground do
         kind: step.kind,
         existence: nil,
         tags: step.tags,
-        ttc: step.ttc
+        ttc: node_ttc(asset, step)
       }
     end)
   end

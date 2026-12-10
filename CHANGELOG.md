@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-10)
+
+Loads coreLang 1.0.0 as a language graph and compares it with mal-toolbox 2.11.0. `MAL.Language.project/1` now includes own children, time-to-compromise, tags, info, inheritance, requires, variables, and abstract parents. `MAL.Language.AttackStep.ttc` and `MAL.AttackGraph.Node.ttc` are the compiler map. `ttc: "Enabled"` still parses. A distribution is stored and is not sampled. A defense distribution is a validation error only when the model does not set the value. A set defense becomes `Bernoulli` of that value.
+
+`MAL.Language.load/1` reads a `.mar` archive that contains `langspec.json` in mal-langspec format 1.0.0. Paths other than that entry and `icons/` are rejected, and inflation is capped. The pinned `org.mal-lang.coreLang-1.0.0.mar` matches its own compiler JSON. It differs from `main.mal` in two time-to-compromise values, six `@Override` tags, and nine `mitre` info entries. `.sCAD` and the historical model files stay unsupported.
+
+`MAL.AttackGraph` adds `viable`, the mal-simulator 3.3.1 viability pass with sampling off. It is not the reached set: a step with no parents is viable, and a defense is enabled only at `1.0` or an unset `[Enabled]`. The simple example matches 545 nodes, 783 edges, 159 AND groups, every node time-to-compromise, and 459 viable names. The toolbox application model matches 142 nodes and 134 viable names. A model may omit `attackers`.
+
 ## 0.3.0 (2026-12-08)
 
 Evaluates a pytm v1.4.1 architecture. `MAL.ThreatModel` holds boundaries,

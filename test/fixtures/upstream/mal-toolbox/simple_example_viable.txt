@@ -1,0 +1,459 @@
+Credentials:10:attemptCredentialTheft
+Credentials:10:attemptCredentialsReuse
+Credentials:10:attemptDeleteFromReplica
+Credentials:10:attemptDenyFromReplica
+Credentials:10:attemptExtractFromReplica
+Credentials:10:attemptPropagateOneCredentialCompromised
+Credentials:10:attemptReadFromReplica
+Credentials:10:attemptUse
+Credentials:10:attemptWriteFromReplica
+Credentials:10:credentialTheft
+Credentials:10:credsHashed
+Credentials:10:delete
+Credentials:10:deny
+Credentials:10:extract
+Credentials:10:guessCredentialsFromHash
+Credentials:10:notPhishable
+Credentials:10:read
+Credentials:10:use
+Credentials:10:weakCredentials
+Credentials:10:write
+Credentials:6:attemptCredentialTheft
+Credentials:6:attemptCredentialsReuse
+Credentials:6:attemptDeleteFromReplica
+Credentials:6:attemptDenyFromReplica
+Credentials:6:attemptExtractFromReplica
+Credentials:6:attemptPropagateOneCredentialCompromised
+Credentials:6:attemptReadFromReplica
+Credentials:6:attemptUse
+Credentials:6:attemptWriteFromReplica
+Credentials:6:credentialTheft
+Credentials:6:credentialsReuse
+Credentials:6:credsHashed
+Credentials:6:delete
+Credentials:6:deny
+Credentials:6:extract
+Credentials:6:guessCredentialsFromHash
+Credentials:6:notPhishable
+Credentials:6:propagateOneCredentialCompromised
+Credentials:6:read
+Credentials:6:unique
+Credentials:6:use
+Credentials:6:weakCredentials
+Credentials:6:write
+Credentials:7:attemptCredentialTheft
+Credentials:7:attemptCredentialsReuse
+Credentials:7:attemptDeleteFromReplica
+Credentials:7:attemptDenyFromReplica
+Credentials:7:attemptExtractFromReplica
+Credentials:7:attemptPropagateOneCredentialCompromised
+Credentials:7:attemptReadFromReplica
+Credentials:7:attemptUse
+Credentials:7:attemptWriteFromReplica
+Credentials:7:credentialTheft
+Credentials:7:credentialsReuse
+Credentials:7:credsHashed
+Credentials:7:delete
+Credentials:7:deny
+Credentials:7:extract
+Credentials:7:guessCredentialsFromHash
+Credentials:7:missingIdentity
+Credentials:7:notPhishable
+Credentials:7:propagateOneCredentialCompromised
+Credentials:7:read
+Credentials:7:unique
+Credentials:7:use
+Credentials:7:weakCredentials
+Credentials:7:write
+Credentials:9:attemptCredentialTheft
+Credentials:9:attemptCredentialsReuse
+Credentials:9:attemptDeleteFromReplica
+Credentials:9:attemptDenyFromReplica
+Credentials:9:attemptExtractFromReplica
+Credentials:9:attemptPropagateOneCredentialCompromised
+Credentials:9:attemptReadFromReplica
+Credentials:9:attemptUse
+Credentials:9:attemptWriteFromReplica
+Credentials:9:credentialTheft
+Credentials:9:credentialsReuse
+Credentials:9:credsHashed
+Credentials:9:delete
+Credentials:9:deny
+Credentials:9:extract
+Credentials:9:guessCredentialsFromHash
+Credentials:9:notPhishable
+Credentials:9:propagateOneCredentialCompromised
+Credentials:9:read
+Credentials:9:unique
+Credentials:9:use
+Credentials:9:weakCredentials
+Credentials:9:write
+Data:5:accessDecryptedData
+Data:5:accessSpoofedData
+Data:5:accessUnsignedData
+Data:5:applicationRespondConnect
+Data:5:attemptApplicationRespondConnect
+Data:5:attemptDelete
+Data:5:attemptDeny
+Data:5:attemptRead
+Data:5:attemptReverseReach
+Data:5:attemptWrite
+Data:5:authorizedAccessFromApplication
+Data:5:authorizedApplicationRespondConnect
+Data:5:authorizedApplicationRespondConnectFromApplication
+Data:5:authorizedApplicationRespondConnectFromIAM
+Data:5:authorizedDelete
+Data:5:authorizedDeleteFromApplication
+Data:5:authorizedDeleteFromIAM
+Data:5:authorizedRead
+Data:5:authorizedReadFromApplication
+Data:5:authorizedReadFromIAM
+Data:5:authorizedWrite
+Data:5:authorizedWriteFromApplication
+Data:5:authorizedWriteFromIAM
+Data:5:bypassPayloadInspectionFromEncryptedData
+Data:5:dataSigned
+Data:5:delete
+Data:5:deny
+Data:5:denyFromLockout
+Data:5:extract
+Data:5:notPresent
+Data:5:payloadInspectionBypassFromEncryptedData
+Data:5:read
+Data:5:reverseReach
+Data:5:successfulDelete
+Data:5:successfulDeny
+Data:5:successfulRead
+Data:5:successfulWrite
+Data:5:write
+Group:13:assume
+Group:13:attemptAssume
+Group:13:attemptDeleteFromReplica
+Group:13:attemptDenyFromReplica
+Group:13:attemptExtractFromReplica
+Group:13:attemptLockout
+Group:13:attemptReadFromReplica
+Group:13:attemptWriteFromReplica
+Group:13:delete
+Group:13:deny
+Group:13:extract
+Group:13:lockout
+Group:13:lockoutFromMembers
+Group:13:notPresent
+Group:13:read
+Group:13:successfulAssume
+Group:13:successfulLockout
+Group:13:write
+IDPS 1:accessNetworkAndConnections
+IDPS 1:applicationRespondConnectThroughData
+IDPS 1:attackerUnsafeUserActivityCapability
+IDPS 1:attackerUnsafeUserActivityCapabilityWithReverseReach
+IDPS 1:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+IDPS 1:attemptApplicationRespondConnectThroughData
+IDPS 1:attemptAuthorizedApplicationRespondConnectThroughData
+IDPS 1:attemptDeny
+IDPS 1:attemptDenyFromSoftProdVulnerability
+IDPS 1:attemptFullAccessFromSupplyChainCompromise
+IDPS 1:attemptModify
+IDPS 1:attemptModifyFromSoftProdVulnerability
+IDPS 1:attemptNetworkConnectFromResponse
+IDPS 1:attemptRead
+IDPS 1:attemptReadFromSoftProdVulnerability
+IDPS 1:attemptReverseReach
+IDPS 1:attemptSoftwareProductAbuse
+IDPS 1:attemptUnsafeUserActivity
+IDPS 1:attemptUseVulnerability
+IDPS 1:authenticate
+IDPS 1:authorizedApplicationRespondConnectThroughData
+IDPS 1:bypassContainerization
+IDPS 1:bypassEffectiveness
+IDPS 1:bypassSupplyChainAuditing
+IDPS 1:deny
+IDPS 1:denyFromLockout
+IDPS 1:denyFromNetworkingAsset
+IDPS 1:effectivenessBypassed
+IDPS 1:fullAccess
+IDPS 1:fullAccessFromSupplyChainCompromise
+IDPS 1:localAccess
+IDPS 1:localConnect
+IDPS 1:modify
+IDPS 1:networkAccess
+IDPS 1:networkConnect
+IDPS 1:networkConnectFromResponse
+IDPS 1:networkConnectInspected
+IDPS 1:networkConnectUninspected
+IDPS 1:notPresent
+IDPS 1:physicalAccessAchieved
+IDPS 1:read
+IDPS 1:reverseReach
+IDPS 1:softwareProductAbuse
+IDPS 1:softwareProductVulnerabilityHighPrivilegesAchieved
+IDPS 1:softwareProductVulnerabilityLocalAccessAchieved
+IDPS 1:softwareProductVulnerabilityLowPrivilegesAchieved
+IDPS 1:softwareProductVulnerabilityNetworkAccessAchieved
+IDPS 1:softwareProductVulnerabilityPhysicalAccessAchieved
+IDPS 1:softwareProductVulnerabilityUserInteractionAchieved
+IDPS 1:specificAccess
+IDPS 1:specificAccessAuthenticate
+IDPS 1:specificAccessDelete
+IDPS 1:specificAccessFromLocalConnection
+IDPS 1:specificAccessFromNetworkConnection
+IDPS 1:specificAccessModify
+IDPS 1:specificAccessNetworkConnect
+IDPS 1:specificAccessRead
+IDPS 1:successfulApplicationRespondConnectThroughData
+IDPS 1:successfulAuthorizedApplicationRespondConnectThroughData
+IDPS 1:successfulDeny
+IDPS 1:successfulModify
+IDPS 1:successfulRead
+IDPS 1:successfulReverseReach
+IDPS 1:successfulUnsafeUserActivity
+IDPS 1:successfulUseVulnerability
+IDPS 1:supplyChainAuditing
+IDPS 1:supplyChainAuditingBypassed
+IDPS 1:unsafeUserActivity
+IDPS 1:useVulnerability
+Identity:11:assume
+Identity:11:attemptAssume
+Identity:11:attemptDeleteFromReplica
+Identity:11:attemptDenyFromReplica
+Identity:11:attemptExtractFromReplica
+Identity:11:attemptLockout
+Identity:11:attemptReadFromReplica
+Identity:11:attemptUnsafeUserActivity
+Identity:11:attemptWriteFromReplica
+Identity:11:delete
+Identity:11:deny
+Identity:11:extract
+Identity:11:lockout
+Identity:11:lockoutFromCredentials
+Identity:11:notPresent
+Identity:11:read
+Identity:11:successfulAssume
+Identity:11:successfulLockout
+Identity:11:successfulUnsafeUserActivity
+Identity:11:unsafeUserActivity
+Identity:11:write
+Identity:8:assume
+Identity:8:attemptAssume
+Identity:8:attemptDeleteFromReplica
+Identity:8:attemptDenyFromReplica
+Identity:8:attemptExtractFromReplica
+Identity:8:attemptLockout
+Identity:8:attemptReadFromReplica
+Identity:8:attemptUnsafeUserActivity
+Identity:8:attemptWriteFromReplica
+Identity:8:delete
+Identity:8:deny
+Identity:8:extract
+Identity:8:lockout
+Identity:8:lockoutFromCredentials
+Identity:8:notPresent
+Identity:8:read
+Identity:8:successfulAssume
+Identity:8:successfulLockout
+Identity:8:successfulUnsafeUserActivity
+Identity:8:unsafeUserActivity
+Identity:8:write
+OS App:accessNetworkAndConnections
+OS App:applicationRespondConnectThroughData
+OS App:attackerUnsafeUserActivityCapability
+OS App:attackerUnsafeUserActivityCapabilityWithReverseReach
+OS App:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+OS App:attemptApplicationRespondConnectThroughData
+OS App:attemptAuthorizedApplicationRespondConnectThroughData
+OS App:attemptDeny
+OS App:attemptDenyFromSoftProdVulnerability
+OS App:attemptFullAccessFromSupplyChainCompromise
+OS App:attemptModify
+OS App:attemptModifyFromSoftProdVulnerability
+OS App:attemptNetworkConnectFromResponse
+OS App:attemptRead
+OS App:attemptReadFromSoftProdVulnerability
+OS App:attemptReverseReach
+OS App:attemptSoftwareProductAbuse
+OS App:attemptUnsafeUserActivity
+OS App:attemptUseVulnerability
+OS App:authenticate
+OS App:authorizedApplicationRespondConnectThroughData
+OS App:bypassContainerization
+OS App:bypassSupplyChainAuditing
+OS App:deny
+OS App:denyFromLockout
+OS App:denyFromNetworkingAsset
+OS App:fullAccess
+OS App:fullAccessFromSupplyChainCompromise
+OS App:localAccess
+OS App:localConnect
+OS App:modify
+OS App:networkAccess
+OS App:networkConnect
+OS App:networkConnectFromResponse
+OS App:networkConnectInspected
+OS App:networkConnectUninspected
+OS App:notPresent
+OS App:physicalAccessAchieved
+OS App:read
+OS App:reverseReach
+OS App:softwareProductAbuse
+OS App:softwareProductVulnerabilityHighPrivilegesAchieved
+OS App:softwareProductVulnerabilityLocalAccessAchieved
+OS App:softwareProductVulnerabilityLowPrivilegesAchieved
+OS App:softwareProductVulnerabilityNetworkAccessAchieved
+OS App:softwareProductVulnerabilityPhysicalAccessAchieved
+OS App:softwareProductVulnerabilityUserInteractionAchieved
+OS App:specificAccess
+OS App:specificAccessAuthenticate
+OS App:specificAccessDelete
+OS App:specificAccessFromLocalConnection
+OS App:specificAccessFromNetworkConnection
+OS App:specificAccessModify
+OS App:specificAccessNetworkConnect
+OS App:specificAccessRead
+OS App:successfulApplicationRespondConnectThroughData
+OS App:successfulAuthorizedApplicationRespondConnectThroughData
+OS App:successfulDeny
+OS App:successfulModify
+OS App:successfulRead
+OS App:successfulReverseReach
+OS App:successfulUnsafeUserActivity
+OS App:successfulUseVulnerability
+OS App:supplyChainAuditing
+OS App:supplyChainAuditingBypassed
+OS App:unsafeUserActivity
+OS App:useVulnerability
+Program 1:attackerUnsafeUserActivityCapability
+Program 1:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+Program 1:attemptDeny
+Program 1:attemptDenyFromSoftProdVulnerability
+Program 1:attemptFullAccessFromSupplyChainCompromise
+Program 1:attemptModify
+Program 1:attemptModifyFromSoftProdVulnerability
+Program 1:attemptNetworkConnectFromResponse
+Program 1:attemptRead
+Program 1:attemptReadFromSoftProdVulnerability
+Program 1:attemptReverseReach
+Program 1:attemptUnsafeUserActivity
+Program 1:attemptUseVulnerability
+Program 1:authenticate
+Program 1:bypassSupplyChainAuditing
+Program 1:denyFromLockout
+Program 1:denyFromNetworkingAsset
+Program 1:localConnect
+Program 1:networkConnect
+Program 1:networkConnectInspected
+Program 1:physicalAccessAchieved
+Program 1:softwareProductVulnerabilityHighPrivilegesAchieved
+Program 1:softwareProductVulnerabilityLocalAccessAchieved
+Program 1:softwareProductVulnerabilityLowPrivilegesAchieved
+Program 1:softwareProductVulnerabilityPhysicalAccessAchieved
+Program 1:softwareProductVulnerabilityUserInteractionAchieved
+Program 1:specificAccessAuthenticate
+Program 1:specificAccessNetworkConnect
+Program 1:supplyChainAuditing
+Program 1:supplyChainAuditingBypassed
+Program 2:accessNetworkAndConnections
+Program 2:applicationRespondConnectThroughData
+Program 2:attackerUnsafeUserActivityCapability
+Program 2:attackerUnsafeUserActivityCapabilityWithReverseReach
+Program 2:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+Program 2:attemptApplicationRespondConnectThroughData
+Program 2:attemptAuthorizedApplicationRespondConnectThroughData
+Program 2:attemptDeny
+Program 2:attemptDenyFromSoftProdVulnerability
+Program 2:attemptFullAccessFromSupplyChainCompromise
+Program 2:attemptModify
+Program 2:attemptModifyFromSoftProdVulnerability
+Program 2:attemptNetworkConnectFromResponse
+Program 2:attemptRead
+Program 2:attemptReadFromSoftProdVulnerability
+Program 2:attemptReverseReach
+Program 2:attemptSoftwareProductAbuse
+Program 2:attemptUnsafeUserActivity
+Program 2:attemptUseVulnerability
+Program 2:authenticate
+Program 2:authorizedApplicationRespondConnectThroughData
+Program 2:bypassContainerization
+Program 2:bypassSupplyChainAuditing
+Program 2:deny
+Program 2:denyFromLockout
+Program 2:denyFromNetworkingAsset
+Program 2:fullAccess
+Program 2:fullAccessFromSupplyChainCompromise
+Program 2:localAccess
+Program 2:localConnect
+Program 2:modify
+Program 2:networkAccess
+Program 2:networkConnect
+Program 2:networkConnectFromResponse
+Program 2:networkConnectInspected
+Program 2:networkConnectUninspected
+Program 2:notPresent
+Program 2:physicalAccessAchieved
+Program 2:read
+Program 2:reverseReach
+Program 2:softwareProductAbuse
+Program 2:softwareProductVulnerabilityHighPrivilegesAchieved
+Program 2:softwareProductVulnerabilityLocalAccessAchieved
+Program 2:softwareProductVulnerabilityLowPrivilegesAchieved
+Program 2:softwareProductVulnerabilityNetworkAccessAchieved
+Program 2:softwareProductVulnerabilityPhysicalAccessAchieved
+Program 2:softwareProductVulnerabilityUserInteractionAchieved
+Program 2:specificAccess
+Program 2:specificAccessAuthenticate
+Program 2:specificAccessDelete
+Program 2:specificAccessFromLocalConnection
+Program 2:specificAccessFromNetworkConnection
+Program 2:specificAccessModify
+Program 2:specificAccessNetworkConnect
+Program 2:specificAccessRead
+Program 2:successfulApplicationRespondConnectThroughData
+Program 2:successfulAuthorizedApplicationRespondConnectThroughData
+Program 2:successfulDeny
+Program 2:successfulModify
+Program 2:successfulRead
+Program 2:successfulReverseReach
+Program 2:successfulUnsafeUserActivity
+Program 2:successfulUseVulnerability
+Program 2:supplyChainAuditing
+Program 2:supplyChainAuditingBypassed
+Program 2:unsafeUserActivity
+Program 2:useVulnerability
+SoftwareVulnerability:4:abuse
+SoftwareVulnerability:4:attemptAbuse
+SoftwareVulnerability:4:attemptExploit
+SoftwareVulnerability:4:confidentialityImpactLimitations
+SoftwareVulnerability:4:exploit
+SoftwareVulnerability:4:exploitTrivially
+SoftwareVulnerability:4:exploitWithEffort
+SoftwareVulnerability:4:highComplexityExploitRequired
+SoftwareVulnerability:4:highPrivilegesAchieved
+SoftwareVulnerability:4:highPrivilegesRequired
+SoftwareVulnerability:4:impact
+SoftwareVulnerability:4:inherentUserInteraction
+SoftwareVulnerability:4:integrityImpactLimitations
+SoftwareVulnerability:4:localAccessAchieved
+SoftwareVulnerability:4:localAccessRequired
+SoftwareVulnerability:4:lowPrivilegesAchieved
+SoftwareVulnerability:4:modify
+SoftwareVulnerability:4:networkAccessAchieved
+SoftwareVulnerability:4:networkAccessRequired
+SoftwareVulnerability:4:notPresent
+SoftwareVulnerability:4:physicalAccessAchieved
+SoftwareVulnerability:4:physicalAccessRequired
+SoftwareVulnerability:4:read
+SoftwareVulnerability:4:userInteractionAchieved
+SoftwareVulnerability:4:userInteractionRequired
+User:12:attemptDeliverMaliciousRemovableMedia
+User:12:attemptSocialEngineering
+User:12:bypassSecurityAwareness
+User:12:credentialTheft
+User:12:noPasswordReuse
+User:12:oneCredentialCompromised
+User:12:passwordReuseCompromise
+User:12:securityAwareness
+User:12:securityAwarenessBypassed
+User:12:socialEngineering
+User:12:successfulSocialEngineering
+User:12:unsafeUserActivity
+User:12:weakCredentials

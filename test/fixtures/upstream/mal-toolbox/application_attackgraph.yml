@@ -1,0 +1,1987 @@
+attack_steps:
+  Application 1:accessNetworkAndConnections:
+    asset: Application 1
+    children: {}
+    id: 12
+    lang_graph_attack_step: Application:accessNetworkAndConnections
+    name: accessNetworkAndConnections
+    parents:
+      17: Application 1:specificAccess
+      23: Application 1:fullAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:applicationRespondConnectThroughData:
+    asset: Application 1
+    children: {}
+    id: 53
+    lang_graph_attack_step: Application:applicationRespondConnectThroughData
+    name: applicationRespondConnectThroughData
+    parents:
+      52: Application 1:successfulApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attackerUnsafeUserActivityCapability:
+    asset: Application 1
+    children:
+      26: Application 1:successfulUnsafeUserActivity
+    id: 28
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapability
+    name: attackerUnsafeUserActivityCapability
+    parents:
+      29: Application 1:attackerUnsafeUserActivityCapabilityWithReverseReach
+      30: Application 1:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attackerUnsafeUserActivityCapabilityWithReverseReach:
+    asset: Application 1
+    children:
+      28: Application 1:attackerUnsafeUserActivityCapability
+    id: 29
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapabilityWithReverseReach
+    name: attackerUnsafeUserActivityCapabilityWithReverseReach
+    parents:
+      6: Application 1:reverseReach
+      25: Application 1:attemptUnsafeUserActivity
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:attackerUnsafeUserActivityCapabilityWithoutReverseReach:
+    asset: Application 1
+    children:
+      28: Application 1:attackerUnsafeUserActivityCapability
+    id: 30
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    name: attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    parents:
+      25: Application 1:attemptUnsafeUserActivity
+    tags:
+    - hidden
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: or
+  Application 1:attemptApplicationRespondConnectThroughData:
+    asset: Application 1
+    children:
+      52: Application 1:successfulApplicationRespondConnectThroughData
+    id: 51
+    lang_graph_attack_step: Application:attemptApplicationRespondConnectThroughData
+    name: attemptApplicationRespondConnectThroughData
+    parents:
+      23: Application 1:fullAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptAuthorizedApplicationRespondConnectThroughData:
+    asset: Application 1
+    children:
+      55: Application 1:successfulAuthorizedApplicationRespondConnectThroughData
+    id: 54
+    lang_graph_attack_step: Application:attemptAuthorizedApplicationRespondConnectThroughData
+    name: attemptAuthorizedApplicationRespondConnectThroughData
+    parents:
+      17: Application 1:specificAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptDeny:
+    asset: Application 1
+    children:
+      66: Application 1:successfulDeny
+    id: 65
+    lang_graph_attack_step: Application:attemptDeny
+    name: attemptDeny
+    parents:
+      23: Application 1:fullAccess
+      50: Application 1:denyFromSoftProdVulnerability
+      69: Application 1:denyFromNetworkingAsset
+      70: Application 1:denyFromLockout
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptDenyFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      50: Application 1:denyFromSoftProdVulnerability
+    id: 38
+    lang_graph_attack_step: Application:attemptDenyFromSoftProdVulnerability
+    name: attemptDenyFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptFullAccessFromSupplyChainCompromise:
+    asset: Application 1
+    children:
+      32: Application 1:bypassSupplyChainAuditing
+      35: Application 1:fullAccessFromSupplyChainCompromise
+    id: 34
+    lang_graph_attack_step: Application:attemptFullAccessFromSupplyChainCompromise
+    name: attemptFullAccessFromSupplyChainCompromise
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptModify:
+    asset: Application 1
+    children:
+      62: Application 1:successfulModify
+    id: 61
+    lang_graph_attack_step: Application:attemptModify
+    name: attemptModify
+    parents:
+      23: Application 1:fullAccess
+      49: Application 1:modifyFromSoftProdVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptModifyFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      49: Application 1:modifyFromSoftProdVulnerability
+    id: 37
+    lang_graph_attack_step: Application:attemptModifyFromSoftProdVulnerability
+    name: attemptModifyFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptNetworkConnectFromResponse:
+    asset: Application 1
+    children:
+      14: Application 1:networkConnectFromResponse
+    id: 13
+    lang_graph_attack_step: Application:attemptNetworkConnectFromResponse
+    name: attemptNetworkConnectFromResponse
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptRead:
+    asset: Application 1
+    children:
+      58: Application 1:successfulRead
+    id: 57
+    lang_graph_attack_step: Application:attemptRead
+    name: attemptRead
+    parents:
+      23: Application 1:fullAccess
+      48: Application 1:readFromSoftProdVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptReadFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      48: Application 1:readFromSoftProdVulnerability
+    id: 36
+    lang_graph_attack_step: Application:attemptReadFromSoftProdVulnerability
+    name: attemptReadFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptReverseReach:
+    asset: Application 1
+    children:
+      5: Application 1:successfulReverseReach
+    id: 4
+    lang_graph_attack_step: Application:attemptReverseReach
+    name: attemptReverseReach
+    parents: {}
+    tags:
+    - entrypoint
+    ttc: null
+    type: or
+  Application 1:attemptSoftwareProductAbuse:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 46
+    lang_graph_attack_step: Application:attemptSoftwareProductAbuse
+    name: attemptSoftwareProductAbuse
+    parents:
+      3: Application 1:useVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptUnsafeUserActivity:
+    asset: Application 1
+    children:
+      26: Application 1:successfulUnsafeUserActivity
+      29: Application 1:attackerUnsafeUserActivityCapabilityWithReverseReach
+      30: Application 1:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    id: 25
+    lang_graph_attack_step: Application:attemptUnsafeUserActivity
+    name: attemptUnsafeUserActivity
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:attemptUseVulnerability:
+    asset: Application 1
+    children:
+      2: Application 1:successfulUseVulnerability
+    id: 1
+    lang_graph_attack_step: Application:attemptUseVulnerability
+    name: attemptUseVulnerability
+    parents:
+      7: Application 1:localConnect
+      8: Application 1:networkConnectUninspected
+      17: Application 1:specificAccess
+      89: Application 2:bypassContainerization
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:authenticate:
+    asset: Application 1
+    children:
+      21: Application 1:localAccess
+      22: Application 1:networkAccess
+      44: Application 1:softwareProductVulnerabilityHighPrivilegesAchieved
+    id: 19
+    lang_graph_attack_step: Application:authenticate
+    name: authenticate
+    parents: {}
+    ttc: null
+    type: or
+  Application 1:authorizedApplicationRespondConnectThroughData:
+    asset: Application 1
+    children: {}
+    id: 56
+    lang_graph_attack_step: Application:authorizedApplicationRespondConnectThroughData
+    name: authorizedApplicationRespondConnectThroughData
+    parents:
+      55: Application 1:successfulAuthorizedApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:bypassContainerization:
+    asset: Application 1
+    children: {}
+    id: 18
+    lang_graph_attack_step: Application:bypassContainerization
+    name: bypassContainerization
+    parents:
+      17: Application 1:specificAccess
+    ttc:
+      arguments: []
+      name: HardAndUncertain
+      type: function
+    type: or
+  Application 1:bypassSupplyChainAuditing:
+    asset: Application 1
+    children:
+      33: Application 1:supplyChainAuditingBypassed
+    id: 32
+    lang_graph_attack_step: Application:bypassSupplyChainAuditing
+    name: bypassSupplyChainAuditing
+    parents:
+      34: Application 1:attemptFullAccessFromSupplyChainCompromise
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: or
+  Application 1:deny:
+    asset: Application 1
+    children:
+      136: Application 2:attemptDeny
+    id: 67
+    lang_graph_attack_step: Application:deny
+    name: deny
+    parents:
+      66: Application 1:successfulDeny
+    ttc: null
+    type: or
+  Application 1:denyFromLockout:
+    asset: Application 1
+    children:
+      65: Application 1:attemptDeny
+    id: 70
+    lang_graph_attack_step: Application:denyFromLockout
+    name: denyFromLockout
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:denyFromNetworkingAsset:
+    asset: Application 1
+    children:
+      65: Application 1:attemptDeny
+    id: 69
+    lang_graph_attack_step: Application:denyFromNetworkingAsset
+    name: denyFromNetworkingAsset
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:denyFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      65: Application 1:attemptDeny
+    id: 50
+    lang_graph_attack_step: Application:denyFromSoftProdVulnerability
+    name: denyFromSoftProdVulnerability
+    parents:
+      0: Application 1:notPresent
+      3: Application 1:useVulnerability
+      38: Application 1:attemptDenyFromSoftProdVulnerability
+      39: Application 1:softwareCheck
+      47: Application 1:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:fullAccess:
+    asset: Application 1
+    children:
+      12: Application 1:accessNetworkAndConnections
+      17: Application 1:specificAccess
+      51: Application 1:attemptApplicationRespondConnectThroughData
+      57: Application 1:attemptRead
+      61: Application 1:attemptModify
+      65: Application 1:attemptDeny
+    id: 23
+    lang_graph_attack_step: Application:fullAccess
+    name: fullAccess
+    parents:
+      21: Application 1:localAccess
+      22: Application 1:networkAccess
+      35: Application 1:fullAccessFromSupplyChainCompromise
+      63: Application 1:modify
+    tags:
+    - entrypoint
+    ttc: null
+    type: or
+  Application 1:fullAccessFromSupplyChainCompromise:
+    asset: Application 1
+    children:
+      23: Application 1:fullAccess
+    id: 35
+    lang_graph_attack_step: Application:fullAccessFromSupplyChainCompromise
+    name: fullAccessFromSupplyChainCompromise
+    parents:
+      0: Application 1:notPresent
+      33: Application 1:supplyChainAuditingBypassed
+      34: Application 1:attemptFullAccessFromSupplyChainCompromise
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:localAccess:
+    asset: Application 1
+    children:
+      23: Application 1:fullAccess
+    id: 21
+    lang_graph_attack_step: Application:localAccess
+    name: localAccess
+    parents:
+      0: Application 1:notPresent
+      7: Application 1:localConnect
+      19: Application 1:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:localConnect:
+    asset: Application 1
+    children:
+      1: Application 1:attemptUseVulnerability
+      15: Application 1:specificAccessFromLocalConnection
+      21: Application 1:localAccess
+      40: Application 1:softwareProductVulnerabilityLocalAccessAchieved
+    id: 7
+    lang_graph_attack_step: Application:localConnect
+    name: localConnect
+    parents:
+      27: Application 1:unsafeUserActivity
+      94: Application 2:fullAccess
+    ttc: null
+    type: or
+  Application 1:modify:
+    asset: Application 1
+    children:
+      23: Application 1:fullAccess
+      132: Application 2:attemptModify
+    id: 63
+    lang_graph_attack_step: Application:modify
+    name: modify
+    parents:
+      62: Application 1:successfulModify
+    ttc: null
+    type: or
+  Application 1:modifyFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      61: Application 1:attemptModify
+    id: 49
+    lang_graph_attack_step: Application:modifyFromSoftProdVulnerability
+    name: modifyFromSoftProdVulnerability
+    parents:
+      0: Application 1:notPresent
+      3: Application 1:useVulnerability
+      37: Application 1:attemptModifyFromSoftProdVulnerability
+      39: Application 1:softwareCheck
+      47: Application 1:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:networkAccess:
+    asset: Application 1
+    children:
+      23: Application 1:fullAccess
+    id: 22
+    lang_graph_attack_step: Application:networkAccess
+    name: networkAccess
+    parents:
+      0: Application 1:notPresent
+      10: Application 1:networkConnect
+      19: Application 1:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:networkConnect:
+    asset: Application 1
+    children:
+      22: Application 1:networkAccess
+    id: 10
+    lang_graph_attack_step: Application:networkConnect
+    name: networkConnect
+    parents:
+      8: Application 1:networkConnectUninspected
+      9: Application 1:networkConnectInspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:networkConnectFromResponse:
+    asset: Application 1
+    children:
+      8: Application 1:networkConnectUninspected
+    id: 14
+    lang_graph_attack_step: Application:networkConnectFromResponse
+    name: networkConnectFromResponse
+    parents:
+      0: Application 1:notPresent
+      6: Application 1:reverseReach
+      13: Application 1:attemptNetworkConnectFromResponse
+    tags:
+    - hidden
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: and
+  Application 1:networkConnectInspected:
+    asset: Application 1
+    children:
+      10: Application 1:networkConnect
+      11: Application 1:specificAccessNetworkConnect
+    id: 9
+    lang_graph_attack_step: Application:networkConnectInspected
+    name: networkConnectInspected
+    parents: {}
+    ttc: null
+    type: or
+  Application 1:networkConnectUninspected:
+    asset: Application 1
+    children:
+      1: Application 1:attemptUseVulnerability
+      10: Application 1:networkConnect
+      11: Application 1:specificAccessNetworkConnect
+      41: Application 1:softwareProductVulnerabilityNetworkAccessAchieved
+    id: 8
+    lang_graph_attack_step: Application:networkConnectUninspected
+    name: networkConnectUninspected
+    parents:
+      14: Application 1:networkConnectFromResponse
+      27: Application 1:unsafeUserActivity
+    ttc: null
+    type: or
+  Application 1:notPresent:
+    asset: Application 1
+    children:
+      2: Application 1:successfulUseVulnerability
+      5: Application 1:successfulReverseReach
+      14: Application 1:networkConnectFromResponse
+      15: Application 1:specificAccessFromLocalConnection
+      16: Application 1:specificAccessFromNetworkConnection
+      21: Application 1:localAccess
+      22: Application 1:networkAccess
+      26: Application 1:successfulUnsafeUserActivity
+      35: Application 1:fullAccessFromSupplyChainCompromise
+      48: Application 1:readFromSoftProdVulnerability
+      49: Application 1:modifyFromSoftProdVulnerability
+      50: Application 1:denyFromSoftProdVulnerability
+      52: Application 1:successfulApplicationRespondConnectThroughData
+      55: Application 1:successfulAuthorizedApplicationRespondConnectThroughData
+      58: Application 1:successfulRead
+      62: Application 1:successfulModify
+      66: Application 1:successfulDeny
+    id: 0
+    lang_graph_attack_step: Application:notPresent
+    name: notPresent
+    parents: {}
+    ttc:
+      arguments: []
+      name: Disabled
+      type: function
+    type: defense
+  Application 1:physicalAccessAchieved:
+    asset: Application 1
+    children:
+      42: Application 1:softwareProductVulnerabilityPhysicalAccessAchieved
+      95: Application 2:physicalAccessAchieved
+    id: 24
+    lang_graph_attack_step: Application:physicalAccessAchieved
+    name: physicalAccessAchieved
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:read:
+    asset: Application 1
+    children:
+      128: Application 2:attemptRead
+    id: 59
+    lang_graph_attack_step: Application:read
+    name: read
+    parents:
+      58: Application 1:successfulRead
+    ttc: null
+    type: or
+  Application 1:readFromSoftProdVulnerability:
+    asset: Application 1
+    children:
+      57: Application 1:attemptRead
+    id: 48
+    lang_graph_attack_step: Application:readFromSoftProdVulnerability
+    name: readFromSoftProdVulnerability
+    parents:
+      0: Application 1:notPresent
+      3: Application 1:useVulnerability
+      36: Application 1:attemptReadFromSoftProdVulnerability
+      39: Application 1:softwareCheck
+      47: Application 1:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:reverseReach:
+    asset: Application 1
+    children:
+      14: Application 1:networkConnectFromResponse
+      29: Application 1:attackerUnsafeUserActivityCapabilityWithReverseReach
+      75: Application 2:attemptReverseReach
+    id: 6
+    lang_graph_attack_step: Application:reverseReach
+    name: reverseReach
+    parents:
+      5: Application 1:successfulReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareCheck:
+    asset: Application 1
+    children:
+      48: Application 1:readFromSoftProdVulnerability
+      49: Application 1:modifyFromSoftProdVulnerability
+      50: Application 1:denyFromSoftProdVulnerability
+    existence_status: false
+    id: 39
+    lang_graph_attack_step: Application:softwareCheck
+    name: softwareCheck
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: exist
+  Application 1:softwareProductAbuse:
+    asset: Application 1
+    children:
+      48: Application 1:readFromSoftProdVulnerability
+      49: Application 1:modifyFromSoftProdVulnerability
+      50: Application 1:denyFromSoftProdVulnerability
+    id: 47
+    lang_graph_attack_step: Application:softwareProductAbuse
+    name: softwareProductAbuse
+    parents:
+      40: Application 1:softwareProductVulnerabilityLocalAccessAchieved
+      41: Application 1:softwareProductVulnerabilityNetworkAccessAchieved
+      42: Application 1:softwareProductVulnerabilityPhysicalAccessAchieved
+      43: Application 1:softwareProductVulnerabilityLowPrivilegesAchieved
+      44: Application 1:softwareProductVulnerabilityHighPrivilegesAchieved
+      45: Application 1:softwareProductVulnerabilityUserInteractionAchieved
+      46: Application 1:attemptSoftwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:softwareProductVulnerabilityHighPrivilegesAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 44
+    lang_graph_attack_step: Application:softwareProductVulnerabilityHighPrivilegesAchieved
+    name: softwareProductVulnerabilityHighPrivilegesAchieved
+    parents:
+      19: Application 1:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareProductVulnerabilityLocalAccessAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 40
+    lang_graph_attack_step: Application:softwareProductVulnerabilityLocalAccessAchieved
+    name: softwareProductVulnerabilityLocalAccessAchieved
+    parents:
+      7: Application 1:localConnect
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareProductVulnerabilityLowPrivilegesAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 43
+    lang_graph_attack_step: Application:softwareProductVulnerabilityLowPrivilegesAchieved
+    name: softwareProductVulnerabilityLowPrivilegesAchieved
+    parents:
+      20: Application 1:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareProductVulnerabilityNetworkAccessAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 41
+    lang_graph_attack_step: Application:softwareProductVulnerabilityNetworkAccessAchieved
+    name: softwareProductVulnerabilityNetworkAccessAchieved
+    parents:
+      8: Application 1:networkConnectUninspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareProductVulnerabilityPhysicalAccessAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 42
+    lang_graph_attack_step: Application:softwareProductVulnerabilityPhysicalAccessAchieved
+    name: softwareProductVulnerabilityPhysicalAccessAchieved
+    parents:
+      24: Application 1:physicalAccessAchieved
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:softwareProductVulnerabilityUserInteractionAchieved:
+    asset: Application 1
+    children:
+      47: Application 1:softwareProductAbuse
+    id: 45
+    lang_graph_attack_step: Application:softwareProductVulnerabilityUserInteractionAchieved
+    name: softwareProductVulnerabilityUserInteractionAchieved
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:specificAccess:
+    asset: Application 1
+    children:
+      1: Application 1:attemptUseVulnerability
+      12: Application 1:accessNetworkAndConnections
+      18: Application 1:bypassContainerization
+      54: Application 1:attemptAuthorizedApplicationRespondConnectThroughData
+      60: Application 1:specificAccessRead
+      64: Application 1:specificAccessModify
+      68: Application 1:specificAccessDelete
+      78: Application 2:localConnect
+    id: 17
+    lang_graph_attack_step: Application:specificAccess
+    name: specificAccess
+    parents:
+      15: Application 1:specificAccessFromLocalConnection
+      16: Application 1:specificAccessFromNetworkConnection
+      23: Application 1:fullAccess
+    ttc: null
+    type: or
+  Application 1:specificAccessAuthenticate:
+    asset: Application 1
+    children:
+      15: Application 1:specificAccessFromLocalConnection
+      16: Application 1:specificAccessFromNetworkConnection
+      43: Application 1:softwareProductVulnerabilityLowPrivilegesAchieved
+    id: 20
+    lang_graph_attack_step: Application:specificAccessAuthenticate
+    name: specificAccessAuthenticate
+    parents: {}
+    ttc: null
+    type: or
+  Application 1:specificAccessDelete:
+    asset: Application 1
+    children: {}
+    id: 68
+    lang_graph_attack_step: Application:specificAccessDelete
+    name: specificAccessDelete
+    parents:
+      17: Application 1:specificAccess
+    ttc: null
+    type: or
+  Application 1:specificAccessFromLocalConnection:
+    asset: Application 1
+    children:
+      17: Application 1:specificAccess
+    id: 15
+    lang_graph_attack_step: Application:specificAccessFromLocalConnection
+    name: specificAccessFromLocalConnection
+    parents:
+      0: Application 1:notPresent
+      7: Application 1:localConnect
+      20: Application 1:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:specificAccessFromNetworkConnection:
+    asset: Application 1
+    children:
+      17: Application 1:specificAccess
+    id: 16
+    lang_graph_attack_step: Application:specificAccessFromNetworkConnection
+    name: specificAccessFromNetworkConnection
+    parents:
+      0: Application 1:notPresent
+      11: Application 1:specificAccessNetworkConnect
+      20: Application 1:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:specificAccessModify:
+    asset: Application 1
+    children: {}
+    id: 64
+    lang_graph_attack_step: Application:specificAccessModify
+    name: specificAccessModify
+    parents:
+      17: Application 1:specificAccess
+    ttc: null
+    type: or
+  Application 1:specificAccessNetworkConnect:
+    asset: Application 1
+    children:
+      16: Application 1:specificAccessFromNetworkConnection
+    id: 11
+    lang_graph_attack_step: Application:specificAccessNetworkConnect
+    name: specificAccessNetworkConnect
+    parents:
+      8: Application 1:networkConnectUninspected
+      9: Application 1:networkConnectInspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:specificAccessRead:
+    asset: Application 1
+    children: {}
+    id: 60
+    lang_graph_attack_step: Application:specificAccessRead
+    name: specificAccessRead
+    parents:
+      17: Application 1:specificAccess
+    ttc: null
+    type: or
+  Application 1:successfulApplicationRespondConnectThroughData:
+    asset: Application 1
+    children:
+      53: Application 1:applicationRespondConnectThroughData
+    id: 52
+    lang_graph_attack_step: Application:successfulApplicationRespondConnectThroughData
+    name: successfulApplicationRespondConnectThroughData
+    parents:
+      0: Application 1:notPresent
+      51: Application 1:attemptApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulAuthorizedApplicationRespondConnectThroughData:
+    asset: Application 1
+    children:
+      56: Application 1:authorizedApplicationRespondConnectThroughData
+    id: 55
+    lang_graph_attack_step: Application:successfulAuthorizedApplicationRespondConnectThroughData
+    name: successfulAuthorizedApplicationRespondConnectThroughData
+    parents:
+      0: Application 1:notPresent
+      54: Application 1:attemptAuthorizedApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulDeny:
+    asset: Application 1
+    children:
+      67: Application 1:deny
+    id: 66
+    lang_graph_attack_step: Application:successfulDeny
+    name: successfulDeny
+    parents:
+      0: Application 1:notPresent
+      65: Application 1:attemptDeny
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulModify:
+    asset: Application 1
+    children:
+      63: Application 1:modify
+    id: 62
+    lang_graph_attack_step: Application:successfulModify
+    name: successfulModify
+    parents:
+      0: Application 1:notPresent
+      61: Application 1:attemptModify
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulRead:
+    asset: Application 1
+    children:
+      59: Application 1:read
+    id: 58
+    lang_graph_attack_step: Application:successfulRead
+    name: successfulRead
+    parents:
+      0: Application 1:notPresent
+      57: Application 1:attemptRead
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulReverseReach:
+    asset: Application 1
+    children:
+      6: Application 1:reverseReach
+    id: 5
+    lang_graph_attack_step: Application:successfulReverseReach
+    name: successfulReverseReach
+    parents:
+      0: Application 1:notPresent
+      4: Application 1:attemptReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulUnsafeUserActivity:
+    asset: Application 1
+    children:
+      27: Application 1:unsafeUserActivity
+    id: 26
+    lang_graph_attack_step: Application:successfulUnsafeUserActivity
+    name: successfulUnsafeUserActivity
+    parents:
+      0: Application 1:notPresent
+      25: Application 1:attemptUnsafeUserActivity
+      28: Application 1:attackerUnsafeUserActivityCapability
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:successfulUseVulnerability:
+    asset: Application 1
+    children:
+      3: Application 1:useVulnerability
+    id: 2
+    lang_graph_attack_step: Application:successfulUseVulnerability
+    name: successfulUseVulnerability
+    parents:
+      0: Application 1:notPresent
+      1: Application 1:attemptUseVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 1:supplyChainAuditing:
+    asset: Application 1
+    children:
+      33: Application 1:supplyChainAuditingBypassed
+    id: 31
+    lang_graph_attack_step: Application:supplyChainAuditing
+    name: supplyChainAuditing
+    parents: {}
+    ttc: null
+    type: defense
+  Application 1:supplyChainAuditingBypassed:
+    asset: Application 1
+    children:
+      35: Application 1:fullAccessFromSupplyChainCompromise
+    id: 33
+    lang_graph_attack_step: Application:supplyChainAuditingBypassed
+    name: supplyChainAuditingBypassed
+    parents:
+      31: Application 1:supplyChainAuditing
+      32: Application 1:bypassSupplyChainAuditing
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 1:unsafeUserActivity:
+    asset: Application 1
+    children:
+      7: Application 1:localConnect
+      8: Application 1:networkConnectUninspected
+    id: 27
+    lang_graph_attack_step: Application:unsafeUserActivity
+    name: unsafeUserActivity
+    parents:
+      26: Application 1:successfulUnsafeUserActivity
+    ttc: null
+    type: or
+  Application 1:useVulnerability:
+    asset: Application 1
+    children:
+      46: Application 1:attemptSoftwareProductAbuse
+      48: Application 1:readFromSoftProdVulnerability
+      49: Application 1:modifyFromSoftProdVulnerability
+      50: Application 1:denyFromSoftProdVulnerability
+    id: 3
+    lang_graph_attack_step: Application:useVulnerability
+    name: useVulnerability
+    parents:
+      2: Application 1:successfulUseVulnerability
+    ttc: null
+    type: or
+  Application 2:accessNetworkAndConnections:
+    asset: Application 2
+    children: {}
+    id: 83
+    lang_graph_attack_step: Application:accessNetworkAndConnections
+    name: accessNetworkAndConnections
+    parents:
+      88: Application 2:specificAccess
+      94: Application 2:fullAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:applicationRespondConnectThroughData:
+    asset: Application 2
+    children: {}
+    id: 124
+    lang_graph_attack_step: Application:applicationRespondConnectThroughData
+    name: applicationRespondConnectThroughData
+    parents:
+      123: Application 2:successfulApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attackerUnsafeUserActivityCapability:
+    asset: Application 2
+    children:
+      97: Application 2:successfulUnsafeUserActivity
+    id: 99
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapability
+    name: attackerUnsafeUserActivityCapability
+    parents:
+      100: Application 2:attackerUnsafeUserActivityCapabilityWithReverseReach
+      101: Application 2:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attackerUnsafeUserActivityCapabilityWithReverseReach:
+    asset: Application 2
+    children:
+      99: Application 2:attackerUnsafeUserActivityCapability
+    id: 100
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapabilityWithReverseReach
+    name: attackerUnsafeUserActivityCapabilityWithReverseReach
+    parents:
+      77: Application 2:reverseReach
+      96: Application 2:attemptUnsafeUserActivity
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:attackerUnsafeUserActivityCapabilityWithoutReverseReach:
+    asset: Application 2
+    children:
+      99: Application 2:attackerUnsafeUserActivityCapability
+    id: 101
+    lang_graph_attack_step: Application:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    name: attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    parents:
+      96: Application 2:attemptUnsafeUserActivity
+    tags:
+    - hidden
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: or
+  Application 2:attemptApplicationRespondConnectThroughData:
+    asset: Application 2
+    children:
+      123: Application 2:successfulApplicationRespondConnectThroughData
+    id: 122
+    lang_graph_attack_step: Application:attemptApplicationRespondConnectThroughData
+    name: attemptApplicationRespondConnectThroughData
+    parents:
+      94: Application 2:fullAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptAuthorizedApplicationRespondConnectThroughData:
+    asset: Application 2
+    children:
+      126: Application 2:successfulAuthorizedApplicationRespondConnectThroughData
+    id: 125
+    lang_graph_attack_step: Application:attemptAuthorizedApplicationRespondConnectThroughData
+    name: attemptAuthorizedApplicationRespondConnectThroughData
+    parents:
+      88: Application 2:specificAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptDeny:
+    asset: Application 2
+    children:
+      137: Application 2:successfulDeny
+    id: 136
+    lang_graph_attack_step: Application:attemptDeny
+    name: attemptDeny
+    parents:
+      67: Application 1:deny
+      94: Application 2:fullAccess
+      121: Application 2:denyFromSoftProdVulnerability
+      140: Application 2:denyFromNetworkingAsset
+      141: Application 2:denyFromLockout
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptDenyFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      121: Application 2:denyFromSoftProdVulnerability
+    id: 109
+    lang_graph_attack_step: Application:attemptDenyFromSoftProdVulnerability
+    name: attemptDenyFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptFullAccessFromSupplyChainCompromise:
+    asset: Application 2
+    children:
+      103: Application 2:bypassSupplyChainAuditing
+      106: Application 2:fullAccessFromSupplyChainCompromise
+    id: 105
+    lang_graph_attack_step: Application:attemptFullAccessFromSupplyChainCompromise
+    name: attemptFullAccessFromSupplyChainCompromise
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptModify:
+    asset: Application 2
+    children:
+      133: Application 2:successfulModify
+    id: 132
+    lang_graph_attack_step: Application:attemptModify
+    name: attemptModify
+    parents:
+      63: Application 1:modify
+      94: Application 2:fullAccess
+      120: Application 2:modifyFromSoftProdVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptModifyFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      120: Application 2:modifyFromSoftProdVulnerability
+    id: 108
+    lang_graph_attack_step: Application:attemptModifyFromSoftProdVulnerability
+    name: attemptModifyFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptNetworkConnectFromResponse:
+    asset: Application 2
+    children:
+      85: Application 2:networkConnectFromResponse
+    id: 84
+    lang_graph_attack_step: Application:attemptNetworkConnectFromResponse
+    name: attemptNetworkConnectFromResponse
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptRead:
+    asset: Application 2
+    children:
+      129: Application 2:successfulRead
+    id: 128
+    lang_graph_attack_step: Application:attemptRead
+    name: attemptRead
+    parents:
+      59: Application 1:read
+      94: Application 2:fullAccess
+      119: Application 2:readFromSoftProdVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptReadFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      119: Application 2:readFromSoftProdVulnerability
+    id: 107
+    lang_graph_attack_step: Application:attemptReadFromSoftProdVulnerability
+    name: attemptReadFromSoftProdVulnerability
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptReverseReach:
+    asset: Application 2
+    children:
+      76: Application 2:successfulReverseReach
+    id: 75
+    lang_graph_attack_step: Application:attemptReverseReach
+    name: attemptReverseReach
+    parents:
+      6: Application 1:reverseReach
+    tags:
+    - entrypoint
+    ttc: null
+    type: or
+  Application 2:attemptSoftwareProductAbuse:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 117
+    lang_graph_attack_step: Application:attemptSoftwareProductAbuse
+    name: attemptSoftwareProductAbuse
+    parents:
+      74: Application 2:useVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptUnsafeUserActivity:
+    asset: Application 2
+    children:
+      97: Application 2:successfulUnsafeUserActivity
+      100: Application 2:attackerUnsafeUserActivityCapabilityWithReverseReach
+      101: Application 2:attackerUnsafeUserActivityCapabilityWithoutReverseReach
+    id: 96
+    lang_graph_attack_step: Application:attemptUnsafeUserActivity
+    name: attemptUnsafeUserActivity
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:attemptUseVulnerability:
+    asset: Application 2
+    children:
+      73: Application 2:successfulUseVulnerability
+    id: 72
+    lang_graph_attack_step: Application:attemptUseVulnerability
+    name: attemptUseVulnerability
+    parents:
+      78: Application 2:localConnect
+      79: Application 2:networkConnectUninspected
+      88: Application 2:specificAccess
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:authenticate:
+    asset: Application 2
+    children:
+      92: Application 2:localAccess
+      93: Application 2:networkAccess
+      115: Application 2:softwareProductVulnerabilityHighPrivilegesAchieved
+    id: 90
+    lang_graph_attack_step: Application:authenticate
+    name: authenticate
+    parents: {}
+    ttc: null
+    type: or
+  Application 2:authorizedApplicationRespondConnectThroughData:
+    asset: Application 2
+    children: {}
+    id: 127
+    lang_graph_attack_step: Application:authorizedApplicationRespondConnectThroughData
+    name: authorizedApplicationRespondConnectThroughData
+    parents:
+      126: Application 2:successfulAuthorizedApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:bypassContainerization:
+    asset: Application 2
+    children:
+      1: Application 1:attemptUseVulnerability
+    id: 89
+    lang_graph_attack_step: Application:bypassContainerization
+    name: bypassContainerization
+    parents:
+      88: Application 2:specificAccess
+    ttc:
+      arguments: []
+      name: HardAndUncertain
+      type: function
+    type: or
+  Application 2:bypassSupplyChainAuditing:
+    asset: Application 2
+    children:
+      104: Application 2:supplyChainAuditingBypassed
+    id: 103
+    lang_graph_attack_step: Application:bypassSupplyChainAuditing
+    name: bypassSupplyChainAuditing
+    parents:
+      105: Application 2:attemptFullAccessFromSupplyChainCompromise
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: or
+  Application 2:deny:
+    asset: Application 2
+    children: {}
+    id: 138
+    lang_graph_attack_step: Application:deny
+    name: deny
+    parents:
+      137: Application 2:successfulDeny
+    ttc: null
+    type: or
+  Application 2:denyFromLockout:
+    asset: Application 2
+    children:
+      136: Application 2:attemptDeny
+    id: 141
+    lang_graph_attack_step: Application:denyFromLockout
+    name: denyFromLockout
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:denyFromNetworkingAsset:
+    asset: Application 2
+    children:
+      136: Application 2:attemptDeny
+    id: 140
+    lang_graph_attack_step: Application:denyFromNetworkingAsset
+    name: denyFromNetworkingAsset
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:denyFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      136: Application 2:attemptDeny
+    id: 121
+    lang_graph_attack_step: Application:denyFromSoftProdVulnerability
+    name: denyFromSoftProdVulnerability
+    parents:
+      71: Application 2:notPresent
+      74: Application 2:useVulnerability
+      109: Application 2:attemptDenyFromSoftProdVulnerability
+      110: Application 2:softwareCheck
+      118: Application 2:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:fullAccess:
+    asset: Application 2
+    children:
+      7: Application 1:localConnect
+      83: Application 2:accessNetworkAndConnections
+      88: Application 2:specificAccess
+      122: Application 2:attemptApplicationRespondConnectThroughData
+      128: Application 2:attemptRead
+      132: Application 2:attemptModify
+      136: Application 2:attemptDeny
+    id: 94
+    lang_graph_attack_step: Application:fullAccess
+    name: fullAccess
+    parents:
+      92: Application 2:localAccess
+      93: Application 2:networkAccess
+      106: Application 2:fullAccessFromSupplyChainCompromise
+      134: Application 2:modify
+    tags:
+    - entrypoint
+    ttc: null
+    type: or
+  Application 2:fullAccessFromSupplyChainCompromise:
+    asset: Application 2
+    children:
+      94: Application 2:fullAccess
+    id: 106
+    lang_graph_attack_step: Application:fullAccessFromSupplyChainCompromise
+    name: fullAccessFromSupplyChainCompromise
+    parents:
+      71: Application 2:notPresent
+      104: Application 2:supplyChainAuditingBypassed
+      105: Application 2:attemptFullAccessFromSupplyChainCompromise
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:localAccess:
+    asset: Application 2
+    children:
+      94: Application 2:fullAccess
+    id: 92
+    lang_graph_attack_step: Application:localAccess
+    name: localAccess
+    parents:
+      71: Application 2:notPresent
+      78: Application 2:localConnect
+      90: Application 2:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:localConnect:
+    asset: Application 2
+    children:
+      72: Application 2:attemptUseVulnerability
+      86: Application 2:specificAccessFromLocalConnection
+      92: Application 2:localAccess
+      111: Application 2:softwareProductVulnerabilityLocalAccessAchieved
+    id: 78
+    lang_graph_attack_step: Application:localConnect
+    name: localConnect
+    parents:
+      17: Application 1:specificAccess
+      98: Application 2:unsafeUserActivity
+    ttc: null
+    type: or
+  Application 2:modify:
+    asset: Application 2
+    children:
+      94: Application 2:fullAccess
+    id: 134
+    lang_graph_attack_step: Application:modify
+    name: modify
+    parents:
+      133: Application 2:successfulModify
+    ttc: null
+    type: or
+  Application 2:modifyFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      132: Application 2:attemptModify
+    id: 120
+    lang_graph_attack_step: Application:modifyFromSoftProdVulnerability
+    name: modifyFromSoftProdVulnerability
+    parents:
+      71: Application 2:notPresent
+      74: Application 2:useVulnerability
+      108: Application 2:attemptModifyFromSoftProdVulnerability
+      110: Application 2:softwareCheck
+      118: Application 2:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:networkAccess:
+    asset: Application 2
+    children:
+      94: Application 2:fullAccess
+    id: 93
+    lang_graph_attack_step: Application:networkAccess
+    name: networkAccess
+    parents:
+      71: Application 2:notPresent
+      81: Application 2:networkConnect
+      90: Application 2:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:networkConnect:
+    asset: Application 2
+    children:
+      93: Application 2:networkAccess
+    id: 81
+    lang_graph_attack_step: Application:networkConnect
+    name: networkConnect
+    parents:
+      79: Application 2:networkConnectUninspected
+      80: Application 2:networkConnectInspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:networkConnectFromResponse:
+    asset: Application 2
+    children:
+      79: Application 2:networkConnectUninspected
+    id: 85
+    lang_graph_attack_step: Application:networkConnectFromResponse
+    name: networkConnectFromResponse
+    parents:
+      71: Application 2:notPresent
+      77: Application 2:reverseReach
+      84: Application 2:attemptNetworkConnectFromResponse
+    tags:
+    - hidden
+    ttc:
+      arguments: []
+      name: VeryHardAndUncertain
+      type: function
+    type: and
+  Application 2:networkConnectInspected:
+    asset: Application 2
+    children:
+      81: Application 2:networkConnect
+      82: Application 2:specificAccessNetworkConnect
+    id: 80
+    lang_graph_attack_step: Application:networkConnectInspected
+    name: networkConnectInspected
+    parents: {}
+    ttc: null
+    type: or
+  Application 2:networkConnectUninspected:
+    asset: Application 2
+    children:
+      72: Application 2:attemptUseVulnerability
+      81: Application 2:networkConnect
+      82: Application 2:specificAccessNetworkConnect
+      112: Application 2:softwareProductVulnerabilityNetworkAccessAchieved
+    id: 79
+    lang_graph_attack_step: Application:networkConnectUninspected
+    name: networkConnectUninspected
+    parents:
+      85: Application 2:networkConnectFromResponse
+      98: Application 2:unsafeUserActivity
+    ttc: null
+    type: or
+  Application 2:notPresent:
+    asset: Application 2
+    children:
+      73: Application 2:successfulUseVulnerability
+      76: Application 2:successfulReverseReach
+      85: Application 2:networkConnectFromResponse
+      86: Application 2:specificAccessFromLocalConnection
+      87: Application 2:specificAccessFromNetworkConnection
+      92: Application 2:localAccess
+      93: Application 2:networkAccess
+      97: Application 2:successfulUnsafeUserActivity
+      106: Application 2:fullAccessFromSupplyChainCompromise
+      119: Application 2:readFromSoftProdVulnerability
+      120: Application 2:modifyFromSoftProdVulnerability
+      121: Application 2:denyFromSoftProdVulnerability
+      123: Application 2:successfulApplicationRespondConnectThroughData
+      126: Application 2:successfulAuthorizedApplicationRespondConnectThroughData
+      129: Application 2:successfulRead
+      133: Application 2:successfulModify
+      137: Application 2:successfulDeny
+    id: 71
+    lang_graph_attack_step: Application:notPresent
+    name: notPresent
+    parents: {}
+    ttc:
+      arguments: []
+      name: Disabled
+      type: function
+    type: defense
+  Application 2:physicalAccessAchieved:
+    asset: Application 2
+    children:
+      113: Application 2:softwareProductVulnerabilityPhysicalAccessAchieved
+    id: 95
+    lang_graph_attack_step: Application:physicalAccessAchieved
+    name: physicalAccessAchieved
+    parents:
+      24: Application 1:physicalAccessAchieved
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:read:
+    asset: Application 2
+    children: {}
+    id: 130
+    lang_graph_attack_step: Application:read
+    name: read
+    parents:
+      129: Application 2:successfulRead
+    ttc: null
+    type: or
+  Application 2:readFromSoftProdVulnerability:
+    asset: Application 2
+    children:
+      128: Application 2:attemptRead
+    id: 119
+    lang_graph_attack_step: Application:readFromSoftProdVulnerability
+    name: readFromSoftProdVulnerability
+    parents:
+      71: Application 2:notPresent
+      74: Application 2:useVulnerability
+      107: Application 2:attemptReadFromSoftProdVulnerability
+      110: Application 2:softwareCheck
+      118: Application 2:softwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:reverseReach:
+    asset: Application 2
+    children:
+      85: Application 2:networkConnectFromResponse
+      100: Application 2:attackerUnsafeUserActivityCapabilityWithReverseReach
+    id: 77
+    lang_graph_attack_step: Application:reverseReach
+    name: reverseReach
+    parents:
+      76: Application 2:successfulReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareCheck:
+    asset: Application 2
+    children:
+      119: Application 2:readFromSoftProdVulnerability
+      120: Application 2:modifyFromSoftProdVulnerability
+      121: Application 2:denyFromSoftProdVulnerability
+    existence_status: false
+    id: 110
+    lang_graph_attack_step: Application:softwareCheck
+    name: softwareCheck
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: exist
+  Application 2:softwareProductAbuse:
+    asset: Application 2
+    children:
+      119: Application 2:readFromSoftProdVulnerability
+      120: Application 2:modifyFromSoftProdVulnerability
+      121: Application 2:denyFromSoftProdVulnerability
+    id: 118
+    lang_graph_attack_step: Application:softwareProductAbuse
+    name: softwareProductAbuse
+    parents:
+      111: Application 2:softwareProductVulnerabilityLocalAccessAchieved
+      112: Application 2:softwareProductVulnerabilityNetworkAccessAchieved
+      113: Application 2:softwareProductVulnerabilityPhysicalAccessAchieved
+      114: Application 2:softwareProductVulnerabilityLowPrivilegesAchieved
+      115: Application 2:softwareProductVulnerabilityHighPrivilegesAchieved
+      116: Application 2:softwareProductVulnerabilityUserInteractionAchieved
+      117: Application 2:attemptSoftwareProductAbuse
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:softwareProductVulnerabilityHighPrivilegesAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 115
+    lang_graph_attack_step: Application:softwareProductVulnerabilityHighPrivilegesAchieved
+    name: softwareProductVulnerabilityHighPrivilegesAchieved
+    parents:
+      90: Application 2:authenticate
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareProductVulnerabilityLocalAccessAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 111
+    lang_graph_attack_step: Application:softwareProductVulnerabilityLocalAccessAchieved
+    name: softwareProductVulnerabilityLocalAccessAchieved
+    parents:
+      78: Application 2:localConnect
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareProductVulnerabilityLowPrivilegesAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 114
+    lang_graph_attack_step: Application:softwareProductVulnerabilityLowPrivilegesAchieved
+    name: softwareProductVulnerabilityLowPrivilegesAchieved
+    parents:
+      91: Application 2:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareProductVulnerabilityNetworkAccessAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 112
+    lang_graph_attack_step: Application:softwareProductVulnerabilityNetworkAccessAchieved
+    name: softwareProductVulnerabilityNetworkAccessAchieved
+    parents:
+      79: Application 2:networkConnectUninspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareProductVulnerabilityPhysicalAccessAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 113
+    lang_graph_attack_step: Application:softwareProductVulnerabilityPhysicalAccessAchieved
+    name: softwareProductVulnerabilityPhysicalAccessAchieved
+    parents:
+      95: Application 2:physicalAccessAchieved
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:softwareProductVulnerabilityUserInteractionAchieved:
+    asset: Application 2
+    children:
+      118: Application 2:softwareProductAbuse
+    id: 116
+    lang_graph_attack_step: Application:softwareProductVulnerabilityUserInteractionAchieved
+    name: softwareProductVulnerabilityUserInteractionAchieved
+    parents: {}
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:specificAccess:
+    asset: Application 2
+    children:
+      72: Application 2:attemptUseVulnerability
+      83: Application 2:accessNetworkAndConnections
+      89: Application 2:bypassContainerization
+      125: Application 2:attemptAuthorizedApplicationRespondConnectThroughData
+      131: Application 2:specificAccessRead
+      135: Application 2:specificAccessModify
+      139: Application 2:specificAccessDelete
+    id: 88
+    lang_graph_attack_step: Application:specificAccess
+    name: specificAccess
+    parents:
+      86: Application 2:specificAccessFromLocalConnection
+      87: Application 2:specificAccessFromNetworkConnection
+      94: Application 2:fullAccess
+    ttc: null
+    type: or
+  Application 2:specificAccessAuthenticate:
+    asset: Application 2
+    children:
+      86: Application 2:specificAccessFromLocalConnection
+      87: Application 2:specificAccessFromNetworkConnection
+      114: Application 2:softwareProductVulnerabilityLowPrivilegesAchieved
+    id: 91
+    lang_graph_attack_step: Application:specificAccessAuthenticate
+    name: specificAccessAuthenticate
+    parents: {}
+    ttc: null
+    type: or
+  Application 2:specificAccessDelete:
+    asset: Application 2
+    children: {}
+    id: 139
+    lang_graph_attack_step: Application:specificAccessDelete
+    name: specificAccessDelete
+    parents:
+      88: Application 2:specificAccess
+    ttc: null
+    type: or
+  Application 2:specificAccessFromLocalConnection:
+    asset: Application 2
+    children:
+      88: Application 2:specificAccess
+    id: 86
+    lang_graph_attack_step: Application:specificAccessFromLocalConnection
+    name: specificAccessFromLocalConnection
+    parents:
+      71: Application 2:notPresent
+      78: Application 2:localConnect
+      91: Application 2:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:specificAccessFromNetworkConnection:
+    asset: Application 2
+    children:
+      88: Application 2:specificAccess
+    id: 87
+    lang_graph_attack_step: Application:specificAccessFromNetworkConnection
+    name: specificAccessFromNetworkConnection
+    parents:
+      71: Application 2:notPresent
+      82: Application 2:specificAccessNetworkConnect
+      91: Application 2:specificAccessAuthenticate
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:specificAccessModify:
+    asset: Application 2
+    children: {}
+    id: 135
+    lang_graph_attack_step: Application:specificAccessModify
+    name: specificAccessModify
+    parents:
+      88: Application 2:specificAccess
+    ttc: null
+    type: or
+  Application 2:specificAccessNetworkConnect:
+    asset: Application 2
+    children:
+      87: Application 2:specificAccessFromNetworkConnection
+    id: 82
+    lang_graph_attack_step: Application:specificAccessNetworkConnect
+    name: specificAccessNetworkConnect
+    parents:
+      79: Application 2:networkConnectUninspected
+      80: Application 2:networkConnectInspected
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:specificAccessRead:
+    asset: Application 2
+    children: {}
+    id: 131
+    lang_graph_attack_step: Application:specificAccessRead
+    name: specificAccessRead
+    parents:
+      88: Application 2:specificAccess
+    ttc: null
+    type: or
+  Application 2:successfulApplicationRespondConnectThroughData:
+    asset: Application 2
+    children:
+      124: Application 2:applicationRespondConnectThroughData
+    id: 123
+    lang_graph_attack_step: Application:successfulApplicationRespondConnectThroughData
+    name: successfulApplicationRespondConnectThroughData
+    parents:
+      71: Application 2:notPresent
+      122: Application 2:attemptApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulAuthorizedApplicationRespondConnectThroughData:
+    asset: Application 2
+    children:
+      127: Application 2:authorizedApplicationRespondConnectThroughData
+    id: 126
+    lang_graph_attack_step: Application:successfulAuthorizedApplicationRespondConnectThroughData
+    name: successfulAuthorizedApplicationRespondConnectThroughData
+    parents:
+      71: Application 2:notPresent
+      125: Application 2:attemptAuthorizedApplicationRespondConnectThroughData
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulDeny:
+    asset: Application 2
+    children:
+      138: Application 2:deny
+    id: 137
+    lang_graph_attack_step: Application:successfulDeny
+    name: successfulDeny
+    parents:
+      71: Application 2:notPresent
+      136: Application 2:attemptDeny
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulModify:
+    asset: Application 2
+    children:
+      134: Application 2:modify
+    id: 133
+    lang_graph_attack_step: Application:successfulModify
+    name: successfulModify
+    parents:
+      71: Application 2:notPresent
+      132: Application 2:attemptModify
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulRead:
+    asset: Application 2
+    children:
+      130: Application 2:read
+    id: 129
+    lang_graph_attack_step: Application:successfulRead
+    name: successfulRead
+    parents:
+      71: Application 2:notPresent
+      128: Application 2:attemptRead
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulReverseReach:
+    asset: Application 2
+    children:
+      77: Application 2:reverseReach
+    id: 76
+    lang_graph_attack_step: Application:successfulReverseReach
+    name: successfulReverseReach
+    parents:
+      71: Application 2:notPresent
+      75: Application 2:attemptReverseReach
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulUnsafeUserActivity:
+    asset: Application 2
+    children:
+      98: Application 2:unsafeUserActivity
+    id: 97
+    lang_graph_attack_step: Application:successfulUnsafeUserActivity
+    name: successfulUnsafeUserActivity
+    parents:
+      71: Application 2:notPresent
+      96: Application 2:attemptUnsafeUserActivity
+      99: Application 2:attackerUnsafeUserActivityCapability
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:successfulUseVulnerability:
+    asset: Application 2
+    children:
+      74: Application 2:useVulnerability
+    id: 73
+    lang_graph_attack_step: Application:successfulUseVulnerability
+    name: successfulUseVulnerability
+    parents:
+      71: Application 2:notPresent
+      72: Application 2:attemptUseVulnerability
+    tags:
+    - hidden
+    ttc: null
+    type: and
+  Application 2:supplyChainAuditing:
+    asset: Application 2
+    children:
+      104: Application 2:supplyChainAuditingBypassed
+    id: 102
+    lang_graph_attack_step: Application:supplyChainAuditing
+    name: supplyChainAuditing
+    parents: {}
+    ttc: null
+    type: defense
+  Application 2:supplyChainAuditingBypassed:
+    asset: Application 2
+    children:
+      106: Application 2:fullAccessFromSupplyChainCompromise
+    id: 104
+    lang_graph_attack_step: Application:supplyChainAuditingBypassed
+    name: supplyChainAuditingBypassed
+    parents:
+      102: Application 2:supplyChainAuditing
+      103: Application 2:bypassSupplyChainAuditing
+    tags:
+    - hidden
+    ttc: null
+    type: or
+  Application 2:unsafeUserActivity:
+    asset: Application 2
+    children:
+      78: Application 2:localConnect
+      79: Application 2:networkConnectUninspected
+    id: 98
+    lang_graph_attack_step: Application:unsafeUserActivity
+    name: unsafeUserActivity
+    parents:
+      97: Application 2:successfulUnsafeUserActivity
+    ttc: null
+    type: or
+  Application 2:useVulnerability:
+    asset: Application 2
+    children:
+      117: Application 2:attemptSoftwareProductAbuse
+      119: Application 2:readFromSoftProdVulnerability
+      120: Application 2:modifyFromSoftProdVulnerability
+      121: Application 2:denyFromSoftProdVulnerability
+    id: 74
+    lang_graph_attack_step: Application:useVulnerability
+    name: useVulnerability
+    parents:
+      73: Application 2:successfulUseVulnerability
+    ttc: null
+    type: or

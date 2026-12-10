@@ -16,17 +16,34 @@ defmodule MAL.CompilerProjection do
           asset
           |> Map.get("attack_steps", %{})
           |> Map.new(fn {step, data} ->
-            {step, %{type: data["type"], reaches: sort_reaches(children(data["own_children"]))}}
+            {step,
+             %{
+               type: data["type"],
+               reaches: sort_reaches(children(data["own_children"])),
+               children: normalize_children(data["own_children"]),
+               ttc: data["ttc"],
+               tags: data["tags"] || [],
+               info: data["info"] || %{},
+               inherits: data["inherits"],
+               overrides: data["overrides"],
+               requires: normalize_list(data["requires"])
+             }}
           end)
 
         {name, steps}
       end)
 
+    assets_only = Map.delete(json, "metadata")
+
     %{
       id: json["metadata"]["id"],
       version: to_string(json["metadata"]["version"]),
       assets: assets,
-      associations: json |> associations() |> Enum.sort_by(& &1.name)
+      variables: Map.new(assets_only, fn {name, asset} -> {name, variables(asset)} end),
+      abstract: Map.new(assets_only, fn {name, asset} -> {name, asset["is_abstract"]} end),
+      parents: Map.new(assets_only, fn {name, asset} -> {name, parent(asset["super_asset"])} end),
+      info: Map.new(assets_only, fn {name, asset} -> {name, asset["info"] || %{}} end),
+      associations: associations(json)
     }
   end
 
@@ -45,7 +62,11 @@ defmodule MAL.CompilerProjection do
         {name, steps}
       end)
 
-    %{projected | assets: assets, associations: Enum.sort_by(projected.associations, & &1.name)}
+    %{
+      projected
+      | assets: assets,
+        associations: Enum.sort_by(projected.associations, &association_key/1)
+    }
   end
 
   @doc """
@@ -91,7 +112,6 @@ defmodule MAL.CompilerProjection do
     |> Enum.flat_map(fn {_name, asset} ->
       asset |> Map.get("associations", %{}) |> Map.values()
     end)
-    |> Enum.uniq_by(& &1["name"])
     |> Enum.map(fn association ->
       %{
         name: association["name"],
@@ -99,6 +119,13 @@ defmodule MAL.CompilerProjection do
         right: endpoint(association["right"])
       }
     end)
+    |> Enum.uniq()
+    |> Enum.sort_by(&association_key/1)
+  end
+
+  defp association_key(association) do
+    {association.name, association.left.asset, association.left.field, association.right.asset,
+     association.right.field}
   end
 
   defp endpoint(side) do
@@ -115,14 +142,66 @@ defmodule MAL.CompilerProjection do
         nil ->
           %{asset: asset, step: step, association: nil, field: nil}
 
-        hop ->
+        %{"type" => "field"} = hop ->
           [{name, meta}] = hop |> Map.delete("type") |> Map.to_list()
           %{asset: asset, step: step, association: name, field: meta["fieldname"]}
+
+        %{"type" => type} ->
+          %{asset: asset, step: step, association: type, field: nil}
       end)
     end)
   end
 
   defp sort_reaches(reaches) do
     Enum.sort_by(reaches, &{&1.asset, &1.step, &1.association || "", &1.field || ""})
+  end
+
+  defp parent(""), do: nil
+  defp parent(nil), do: nil
+  defp parent(name), do: name
+
+  defp variables(asset) do
+    Map.new(asset["variables"] || %{}, fn {name, [target, chain]} ->
+      {name, %{asset: target, chain: normalize_chain(chain)}}
+    end)
+  end
+
+  defp normalize_children(nil), do: %{}
+
+  defp normalize_children(map) do
+    Map.new(map, fn {key, hops} -> {key, Enum.map(List.wrap(hops), &normalize_chain/1)} end)
+  end
+
+  defp normalize_list(nil), do: []
+  defp normalize_list(list), do: Enum.map(list, &normalize_chain/1)
+
+  defp normalize_chain(nil), do: nil
+
+  defp normalize_chain(%{"type" => "field"} = hop) do
+    [{association, meta}] = hop |> Map.delete("type") |> Map.to_list()
+
+    %{
+      type: "field",
+      association: association,
+      field: meta["fieldname"],
+      asset: meta["asset type"]
+    }
+  end
+
+  defp normalize_chain(%{"type" => type} = hop)
+       when type in ["union", "intersection", "difference", "collect"] do
+    %{
+      type: type,
+      left: normalize_chain(hop[type]["left"]),
+      right: normalize_chain(hop[type]["right"])
+    }
+  end
+
+  defp normalize_chain(%{"type" => "transitive"} = hop) do
+    %{type: "transitive", expression: normalize_chain(hop["transitive"])}
+  end
+
+  defp normalize_chain(%{"type" => "subType"} = hop) do
+    %{type: "subType", subtype: hop["subType"], expression: normalize_chain(hop["expression"])}
   end
 end

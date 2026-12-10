@@ -1,0 +1,145 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "TestAsset": {
+        "name": "TestAsset",
+        "associations": {
+            "fieldA2": {
+                "name": "TransitiveTestAssocA",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldA1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldA2",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "fieldA1": {
+                "name": "TransitiveTestAssocA",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldA1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldA2",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "fieldB2": {
+                "name": "TransitiveTestAssocB",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldB1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldB2",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "fieldB1": {
+                "name": "TransitiveTestAssocB",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldB1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "fieldB2",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "test_step": {
+                "name": "test_step",
+                "type": "or",
+                "asset": "TestAsset",
+                "ttc": null,
+                "own_children": {
+                    "TestAsset:test_step": [
+                        {
+                            "transitive": {
+                                "intersection": {
+                                    "left": {
+                                        "TransitiveTestAssocA": {
+                                            "fieldname": "fieldA2",
+                                            "asset type": "TestAsset"
+                                        },
+                                        "type": "field"
+                                    },
+                                    "right": {
+                                        "TransitiveTestAssocB": {
+                                            "fieldname": "fieldB2",
+                                            "asset type": "TestAsset"
+                                        },
+                                        "type": "field"
+                                    }
+                                },
+                                "type": "intersection"
+                            },
+                            "type": "transitive"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "TestAsset:test_step": [
+                        {
+                            "transitive": {
+                                "intersection": {
+                                    "left": {
+                                        "TransitiveTestAssocA": {
+                                            "fieldname": "fieldA1",
+                                            "asset type": "TestAsset"
+                                        },
+                                        "type": "field"
+                                    },
+                                    "right": {
+                                        "TransitiveTestAssocB": {
+                                            "fieldname": "fieldB1",
+                                            "asset type": "TestAsset"
+                                        },
+                                        "type": "field"
+                                    }
+                                },
+                                "type": "intersection"
+                            },
+                            "type": "transitive"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

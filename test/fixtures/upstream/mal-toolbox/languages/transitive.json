@@ -1,0 +1,89 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "TestAsset": {
+        "name": "TestAsset",
+        "associations": {
+            "field2": {
+                "name": "TransitiveTestAssoc",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "field1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "field2",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "field1": {
+                "name": "TransitiveTestAssoc",
+                "info": {},
+                "left": {
+                    "asset": "TestAsset",
+                    "fieldname": "field1",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "TestAsset",
+                    "fieldname": "field2",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "test_step": {
+                "name": "test_step",
+                "type": "or",
+                "asset": "TestAsset",
+                "ttc": null,
+                "own_children": {
+                    "TestAsset:test_step": [
+                        {
+                            "transitive": {
+                                "TransitiveTestAssoc": {
+                                    "fieldname": "field2",
+                                    "asset type": "TestAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "transitive"
+                        }
+                    ]
+                },
+                "own_parents": {
+                    "TestAsset:test_step": [
+                        {
+                            "transitive": {
+                                "TransitiveTestAssoc": {
+                                    "fieldname": "field1",
+                                    "asset type": "TestAsset"
+                                },
+                                "type": "field"
+                            },
+                            "type": "transitive"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

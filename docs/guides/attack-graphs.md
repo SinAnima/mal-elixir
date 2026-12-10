@@ -8,11 +8,13 @@ The reached set is the steps an attacker can get to from the entry points. A cyc
 
 ## Defenses and existence
 
-A defense value of `0.0` is off, including on a step marked `[Enabled]`. The protection is absent, so the defense step is a reached fact and can satisfy a parent. A value greater than `0.0` and at most `1.0` is on. The step is not a fact, and an AND step that lists it as a parent stays unreached until every parent, including that defense, is reached. An instance value overrides the step text. When the value is unset, `[Enabled]` is on and `[Disabled]` or a missing annotation is off. Other time-to-compromise forms, such as `Bernoulli(p)`, are a validation error.
+A defense value of `0.0` is off, including on a step marked `[Enabled]`. The protection is absent, so the defense step is a reached fact and can satisfy a parent. A value greater than `0.0` and at most `1.0` is on. The step is not a fact, and an AND step that lists it as a parent stays unreached until every parent, including that defense, is reached. An instance value overrides the step text. When the value is unset, `[Enabled]` is on and `[Disabled]` or a missing annotation is off. A defense whose time-to-compromise is a distribution is a validation error when the model does not set the value. A set value is stored as `Bernoulli` of that value.
+
+`viable` is the mal-simulator viability pass with sampling off. A defense is enabled there only when the value is `1.0` or the unset annotation is `[Enabled]`. A fractional value such as `0.5` is on for reachability and is not enabled for viability, so the defense node stays viable. A step with no parents is viable and, without an entry point, is not reached.
 
 An existence step is a fact when one of its `<-` requirements matches an instance. An absence step is a fact when none of them do. Those facts are independent of the attackers. They still only reach the steps their edges name.
 
-Time-to-compromise text is copied onto the node and is not sampled. This is not a simulation.
+Time-to-compromise is the compiler map and is not sampled. This is not a simulation.
 
 ## Provenance
 

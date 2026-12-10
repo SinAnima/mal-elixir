@@ -1,0 +1,211 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "Dummy": {
+        "name": "Dummy",
+        "associations": {
+            "parents": {
+                "name": "Assoc1",
+                "info": {},
+                "left": {
+                    "asset": "Parent",
+                    "fieldname": "parents",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Dummy",
+                    "fieldname": "dummies",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "children": {
+                "name": "Assoc2",
+                "info": {},
+                "left": {
+                    "asset": "Child",
+                    "fieldname": "children",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Dummy",
+                    "fieldname": "more_dummies",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "step": {
+                "name": "step",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "Child:hack": [
+                        {
+                            "union": {
+                                "left": {
+                                    "Assoc1": {
+                                        "fieldname": "parents",
+                                        "asset type": "Parent"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "Assoc2": {
+                                        "fieldname": "children",
+                                        "asset type": "Child"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "union"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Parent": {
+        "name": "Parent",
+        "associations": {
+            "dummies": {
+                "name": "Assoc1",
+                "info": {},
+                "left": {
+                    "asset": "Parent",
+                    "fieldname": "parents",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Dummy",
+                    "fieldname": "dummies",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {},
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [
+            "Child"
+        ],
+        "variables": {
+            "parent_var": [
+                "Dummy",
+                {
+                    "Assoc1": {
+                        "fieldname": "dummies",
+                        "asset type": "Dummy"
+                    },
+                    "type": "field"
+                }
+            ]
+        },
+        "is_abstract": false
+    },
+    "Child": {
+        "name": "Child",
+        "associations": {
+            "more_dummies": {
+                "name": "Assoc2",
+                "info": {},
+                "left": {
+                    "asset": "Child",
+                    "fieldname": "children",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Dummy",
+                    "fieldname": "more_dummies",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "hack": {
+                "name": "hack",
+                "type": "or",
+                "asset": "Child",
+                "ttc": null,
+                "own_children": {
+                    "Dummy:step": [
+                        {
+                            "union": {
+                                "left": {
+                                    "Assoc1": {
+                                        "fieldname": "dummies",
+                                        "asset type": "Dummy"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "Assoc2": {
+                                        "fieldname": "more_dummies",
+                                        "asset type": "Dummy"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "union"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "Parent",
+        "sub_assets": [],
+        "variables": {
+            "child_var": [
+                "Dummy",
+                {
+                    "union": {
+                        "left": {
+                            "Assoc1": {
+                                "fieldname": "dummies",
+                                "asset type": "Dummy"
+                            },
+                            "type": "field"
+                        },
+                        "right": {
+                            "Assoc2": {
+                                "fieldname": "more_dummies",
+                                "asset type": "Dummy"
+                            },
+                            "type": "field"
+                        }
+                    },
+                    "type": "union"
+                }
+            ]
+        },
+        "is_abstract": false
+    }
+}

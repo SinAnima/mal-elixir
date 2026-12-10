@@ -56,13 +56,93 @@ defmodule MAL.LanguageTest do
     refute Map.has_key?(ours.assets["Credentials"], "encrypted")
   end
 
+  test "coreLang matches the compiler language graph" do
+    assert_projection(
+      "test/fixtures/upstream/coreLang/main.mal",
+      "test/fixtures/upstream/coreLang/main.json"
+    )
+  end
+
+  test "the pinned coreLang archive matches its compiler graph" do
+    assert_projection(
+      "test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar",
+      "test/fixtures/upstream/mal-toolbox/coreLang-1.0.0.json"
+    )
+  end
+
+  test "toolbox expression languages match their compiler graphs" do
+    for name <-
+          ~w(set_ops set_ops_adv set_ops_collect_left transitive transitive_advanced inherited_vars interleaved_vars subtype_attack_step shared_assoc_sibling prob_dists) do
+      assert_projection(
+        "test/fixtures/upstream/mal-toolbox/languages/#{name}.mal",
+        "test/fixtures/upstream/mal-toolbox/languages/#{name}.json"
+      )
+    end
+  end
+
+  test "unknown bracket syntax is a syntax error" do
+    assert {:error, [error]} =
+             Language.load_string("""
+             #id: "x"
+             #version: "1.0.0"
+             category C { asset A { | s [not a ttc] } }
+             """)
+
+    assert error.construct == "syntax"
+    assert error.message =~ "invalid time-to-compromise"
+  end
+
+  test "an archive rejects a bad langspec, a lying size, and too many entries" do
+    bad = zip_mar([{"langspec.json", "not-json"}])
+    assert {:error, [%Error{construct: "archive", message: message}]} = Language.load(bad)
+    assert message =~ "not JSON"
+
+    wrong = zip_mar([{"langspec.json", ~s({"formatVersion":"9"})}])
+    assert {:error, [%Error{construct: "langspec"}]} = Language.load(wrong)
+
+    assert {:error, [%Error{construct: "limit"}]} =
+             Language.load("test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar",
+               max_bytes: 100
+             )
+
+    padded = zip_mar([{"langspec.json", String.duplicate(" ", 20_000)}])
+    lied = shrink_declared!(padded, "langspec.json", 32)
+
+    assert {:error, [%Error{construct: "archive", message: over}]} =
+             Language.load(lied, max_bytes: 1_000)
+
+    assert over =~ "exceeds"
+
+    names = [{"langspec.json", "{}"} | Enum.map(1..64, &{"icons/#{&1}", "x"})]
+
+    assert {:error, [%Error{construct: "archive", message: count}]} =
+             Language.load(zip_mar(names))
+
+    assert count =~ "entries"
+  end
+
+  test "an archive rejects paths outside langspec.json and icons" do
+    path = Path.join(System.tmp_dir!(), "mal-archive-#{System.unique_integer([:positive])}.mar")
+
+    on_exit(fn -> File.rm(path) end)
+
+    {:ok, {_name, bytes}} =
+      :zip.create(~c"bad.mar", [{~c"../langspec.json", "{}"}, {~c"icons/", ""}], [:memory])
+
+    File.write!(path, bytes)
+
+    assert {:error, [error]} = Language.load(path)
+    assert error.construct == "archive"
+    assert error.message =~ "langspec.json or icons/"
+  end
+
   test "exampleLang loads defenses and stores time-to-compromise text" do
     assert {:ok, language} = Language.load(@example)
     {:ok, credentials} = Language.fetch_asset(language, "Credentials")
     encrypted = Enum.find(credentials.steps, &(&1.name == "encrypted"))
     crack = Enum.find(credentials.steps, &(&1.name == "crack"))
     assert encrypted.kind == :defense
-    assert crack.ttc == "HardAndCertain"
+    assert crack.ttc == %{"type" => "function", "name" => "HardAndCertain", "arguments" => []}
   end
 
   test "required messages match the recorded compiler text" do
@@ -785,6 +865,54 @@ defmodule MAL.LanguageTest do
   test "project requires id and version" do
     language = Language.new([], [], [])
     assert_raise ArgumentError, ~r/no #id define/, fn -> Language.project(language) end
+  end
+
+  defp zip_mar(entries) do
+    files = Enum.map(entries, fn {name, body} -> {String.to_charlist(name), body} end)
+    {:ok, {_name, bytes}} = :zip.create(~c"archive.mar", files, [:memory])
+    path = Path.join(System.tmp_dir!(), "mal-mar-#{System.unique_integer([:positive])}.mar")
+    File.write!(path, bytes)
+    on_exit(fn -> File.rm(path) end)
+    path
+  end
+
+  defp shrink_declared!(path, name, size) do
+    bytes = File.read!(path)
+    patched = shrink_central(bytes, name, size, 0)
+    out = Path.join(System.tmp_dir!(), "mal-mar-#{System.unique_integer([:positive])}.mar")
+    File.write!(out, patched)
+    on_exit(fn -> File.rm(out) end)
+    out
+  end
+
+  defp shrink_central(bytes, _name, _size, offset) when offset >= byte_size(bytes), do: bytes
+
+  defp shrink_central(bytes, name, size, offset) do
+    case :binary.match(bytes, "PK\x01\x02", scope: {offset, byte_size(bytes) - offset}) do
+      :nomatch ->
+        bytes
+
+      {at, _len} ->
+        name_len = bytes |> binary_part(at + 28, 2) |> :binary.decode_unsigned(:little)
+        entry = binary_part(bytes, at + 46, name_len)
+
+        next =
+          if entry == name do
+            <<head::binary-size(^at + 24), _old::32-little, tail::binary>> = bytes
+            <<head::binary, size::32-little, tail::binary>>
+          else
+            bytes
+          end
+
+        shrink_central(next, name, size, at + 4)
+    end
+  end
+
+  defp assert_projection(source, json) do
+    assert {:ok, language} = Language.load(source)
+    ours = language |> Language.project() |> CompilerProjection.sort()
+    theirs = json |> File.read!() |> Jason.decode!() |> CompilerProjection.project()
+    assert ours == theirs
   end
 
   defp block_source do

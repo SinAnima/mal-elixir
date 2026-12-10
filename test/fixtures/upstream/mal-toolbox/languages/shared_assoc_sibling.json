@@ -1,0 +1,131 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "Base": {
+        "name": "Base",
+        "associations": {
+            "target": {
+                "name": "BaseTarget",
+                "info": {},
+                "left": {
+                    "asset": "Base",
+                    "fieldname": "base",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "target",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {},
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [
+            "SiblingA",
+            "SiblingB"
+        ],
+        "variables": {},
+        "is_abstract": true
+    },
+    "SiblingA": {
+        "name": "SiblingA",
+        "associations": {},
+        "attack_steps": {
+            "onlyA": {
+                "name": "onlyA",
+                "type": "or",
+                "asset": "SiblingA",
+                "ttc": null,
+                "own_children": {
+                    "Target:reach": [
+                        {
+                            "BaseTarget": {
+                                "fieldname": "target",
+                                "asset type": "Target"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "Base",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "SiblingB": {
+        "name": "SiblingB",
+        "associations": {},
+        "attack_steps": {},
+        "info": {},
+        "super_asset": "Base",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Target": {
+        "name": "Target",
+        "associations": {
+            "base": {
+                "name": "BaseTarget",
+                "info": {},
+                "left": {
+                    "asset": "Base",
+                    "fieldname": "base",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "target",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "reach": {
+                "name": "reach",
+                "type": "or",
+                "asset": "Target",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "SiblingA:onlyA": [
+                        {
+                            "BaseTarget": {
+                                "fieldname": "base",
+                                "asset type": "Base"
+                            },
+                            "type": "field"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

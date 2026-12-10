@@ -5,7 +5,7 @@
 [![Hex Docs](https://img.shields.io/badge/documentation-6e4a7e)](https://hexdocs.pm/mal)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/SinAnima/mal-elixir/blob/main/LICENSE)
 
-Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.3.0 reads a language, loads a model, computes which steps are reachable, and reports architectural findings. It does not sample time-to-compromise.
+Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.4.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, and reports architectural findings. It does not sample time-to-compromise.
 
 This repository is independent of the mal-lang organization. It is not an official mal-lang or Foreseeti release.
 
@@ -17,7 +17,7 @@ An instance model names particular assets and the associations between them. An 
 
 ## What's in this release
 
-Version 0.3.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise text is stored and not sampled. Names stay binaries. `MAL.Language.load/1` returns `{:ok, language}` or `{:error, errors}` with 1-based spans. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, and the steps reachable from the attackers. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](docs/COMPATIBILITY.md). The threat-model guide is [Threat models](docs/guides/threat-models.md).
+Version 0.4.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise is the compiler value and is not sampled. `MAL.Language.load/1` reads `.mal` text and a mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape, and a missing attackers object is an empty list. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, the steps reachable from the attackers, and the viability pass. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](docs/COMPATIBILITY.md). The coreLang walk-through is [Using coreLang](docs/guides/corelang.md).
 
 `use MAL.Language` and `use MAL.Model` build the same structs from Elixir. Consumers who want the parenthesis-free macros add `import_deps: [:mal]` to their formatter.
 
@@ -30,7 +30,7 @@ The notes for this version are in the [Changelog](CHANGELOG.md). Pins and licens
 ```elixir
 def deps do
   [
-    {:mal, "~> 0.3.0"}
+    {:mal, "~> 0.4.0"}
   ]
 end
 ```
@@ -65,7 +65,7 @@ MAL.Language.fetch_define(language, "id")
 
 ## Roadmap
 
-Version 0.3.0 is Stage 03: pytm-compatible threat modeling, on top of the Stage 02 attack graph. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](docs/COMPATIBILITY.md).
+Version 0.4.0 is Stage 04: coreLang 1.0.0 as a language graph, a `.mar` reader for langspec 1.0.0, and viability checked against mal-simulator 3.3.1. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](docs/COMPATIBILITY.md).
 
 - **0.2.0 — Instance models and logical analysis.** Constructors and `use MAL.Model` build an instance model. Attack-step reachability is compiled to ex_datalog. The graph is emitted as Mermaid. ex_datalog is the inference engine for this stage.
 - **0.3.0 — pytm-compatible threat modeling.** Architectural findings are reported separately from MAL reachability. The stage adds Mermaid data-flow and sequence diagrams, and a Markdown report.

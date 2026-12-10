@@ -270,57 +270,52 @@ defmodule MAL.AttackGraphTest do
   end
 
   test "the simple example matches the mal-toolbox attack graph" do
-    assert {:ok, language} = MAL.Language.load("test/fixtures/upstream/coreLang/main.mal")
+    assert_attack_graph(
+      "test/fixtures/upstream/mal-toolbox/simple_example_model.yml",
+      "test/fixtures/upstream/mal-toolbox/simple_example_attackgraph.yml",
+      "test/fixtures/upstream/mal-toolbox/simple_example_viable.txt",
+      545,
+      783,
+      159
+    )
+  end
 
-    assert {:ok, model} =
-             MAL.Model.load("test/fixtures/upstream/mal-toolbox/simple_example_model.yml")
+  test "the toolbox application model matches a fresh coreLang attack graph" do
+    assert_attack_graph(
+      "test/fixtures/upstream/mal-toolbox/application_model.yml",
+      "test/fixtures/upstream/mal-toolbox/application_attackgraph.yml",
+      "test/fixtures/upstream/mal-toolbox/application_viable.txt",
+      142,
+      nil,
+      nil
+    )
+  end
+
+  test "viability keeps a parentless step and a fractional defense" do
+    language =
+      language([
+        MAL.Language.attack_step("lock", :defense, [MAL.Language.reach("open")],
+          ttc: "Bernoulli(0.5)"
+        ),
+        step("open", :or, []),
+        step("alone", :or, [])
+      ])
+
+    model =
+      MAL.Model.new(
+        [MAL.Model.asset(1, "host", "Machine", defenses: %{"lock" => 0.5})],
+        [],
+        MAL.Model.metadata("demo", "1.0.0", "Demo")
+      )
 
     assert {:ok, graph} = MAL.AttackGraph.generate(model, language)
-    oracle = oracle_steps()
-    by_id = Map.new(graph.nodes, &{&1.id, &1})
-
-    ours =
-      Map.new(graph.nodes, fn node ->
-        {"#{node.asset_name}:#{node.step}", kind_name(node.kind)}
-      end)
-
-    assert map_size(ours) == map_size(oracle)
-    assert MapSet.new(Map.keys(ours)) == MapSet.new(Map.keys(oracle))
-
-    Enum.each(ours, fn {name, kind} ->
-      assert oracle[name]["type"] == kind, name
-    end)
-
-    our_edges =
-      MapSet.new(graph.edges, fn %{from: from, to: to} ->
-        {label(by_id[from]), label(by_id[to])}
-      end)
-
-    their_edges =
-      Enum.reduce(oracle, MapSet.new(), fn {name, node}, acc ->
-        Enum.reduce(node["children"] || %{}, acc, fn {_id, child}, acc ->
-          MapSet.put(acc, {name, child})
-        end)
-      end)
-
-    assert our_edges == their_edges
-
-    Enum.each(graph.groups, fn group ->
-      node = by_id[group.id]
-      parents = oracle[label(node)]["parents"] || %{}
-
-      assert MapSet.new(Map.values(parents)) ==
-               MapSet.new(Enum.map(group.members, &label(by_id[&1])))
-    end)
-
-    Enum.each(model.attackers, fn attacker ->
-      Enum.each(attacker.entry_points, fn point ->
-        Enum.each(point.steps, fn step ->
-          {:ok, node} = MAL.AttackGraph.fetch(graph, point.asset_id, step)
-          assert MapSet.member?(graph.reached, node.id)
-        end)
-      end)
-    end)
+    lock = fetch!(graph, "lock")
+    alone = fetch!(graph, "alone")
+    assert lock.ttc == %{"type" => "function", "name" => "Bernoulli", "arguments" => [0.5]}
+    refute MapSet.member?(graph.reached, alone.id)
+    assert MapSet.member?(graph.viable, alone.id)
+    refute MapSet.member?(graph.reached, lock.id)
+    assert MapSet.member?(graph.viable, lock.id)
   end
 
   test "a missing target and a graph past the node limit are errors" do
@@ -464,11 +459,86 @@ defmodule MAL.AttackGraphTest do
   defp kind_name(:existence), do: "exist"
   defp kind_name(:absence), do: "notExist"
 
-  defp oracle_steps do
+  defp assert_attack_graph(model_path, graph_path, viable_path, nodes, edges, groups) do
+    assert {:ok, language} = MAL.Language.load("test/fixtures/upstream/coreLang/main.mal")
+    assert {:ok, model} = MAL.Model.load(model_path)
+    assert {:ok, graph} = MAL.AttackGraph.generate(model, language)
+    oracle = yaml_steps(graph_path)
+    by_id = Map.new(graph.nodes, &{&1.id, &1})
+
+    if nodes, do: assert(length(graph.nodes) == nodes)
+    if edges, do: assert(length(graph.edges) == edges)
+    if groups, do: assert(length(graph.groups) == groups)
+
+    ours =
+      Map.new(graph.nodes, fn node ->
+        {label(node), kind_name(node.kind)}
+      end)
+
+    assert map_size(ours) == map_size(oracle)
+    assert MapSet.new(Map.keys(ours)) == MapSet.new(Map.keys(oracle))
+
+    Enum.each(ours, fn {name, kind} ->
+      assert oracle[name]["type"] == kind, name
+
+      assert graph.nodes |> Enum.find(&(label(&1) == name)) |> Map.fetch!(:ttc) ==
+               oracle[name]["ttc"]
+    end)
+
+    our_edges =
+      MapSet.new(graph.edges, fn %{from: from, to: to} ->
+        {label(by_id[from]), label(by_id[to])}
+      end)
+
+    their_edges =
+      Enum.reduce(oracle, MapSet.new(), fn {name, node}, acc ->
+        Enum.reduce(node["children"] || %{}, acc, fn {_id, child}, acc ->
+          MapSet.put(acc, {name, child})
+        end)
+      end)
+
+    assert our_edges == their_edges
+
+    Enum.each(graph.groups, fn group ->
+      node = by_id[group.id]
+      parents = oracle[label(node)]["parents"] || %{}
+
+      assert MapSet.new(Map.values(parents)) ==
+               MapSet.new(Enum.map(group.members, &label(by_id[&1])))
+    end)
+
+    assert_entry_points(model, graph)
+
+    viable =
+      viable_path
+      |> File.read!()
+      |> String.split("\n", trim: true)
+      |> MapSet.new()
+
+    ours_viable = MapSet.new(graph.viable, &label(by_id[&1]))
+    assert ours_viable == viable
+  end
+
+  defp assert_entry_points(model, graph) do
+    Enum.each(model.attackers, &assert_attacker_reached(graph, &1))
+  end
+
+  defp assert_attacker_reached(graph, attacker) do
+    Enum.each(attacker.entry_points, &assert_point_reached(graph, &1))
+  end
+
+  defp assert_point_reached(graph, point) do
+    Enum.each(point.steps, fn step ->
+      {:ok, node} = MAL.AttackGraph.fetch(graph, point.asset_id, step)
+      assert MapSet.member?(graph.reached, node.id)
+    end)
+  end
+
+  defp yaml_steps(path) do
     Application.ensure_all_started(:yamerl)
 
     [doc] =
-      "test/fixtures/upstream/mal-toolbox/simple_example_attackgraph.yml"
+      path
       |> File.read!()
       |> then(&:yamerl_constr.string(&1, detailed_constr: true))
 

@@ -1,0 +1,324 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "Hub": {
+        "name": "Hub",
+        "associations": {
+            "setA": {
+                "name": "HasSetA",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "inSetA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setA",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "setB": {
+                "name": "HasSetB",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "inSetB",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setB",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "siblings": {
+                "name": "HubSibling",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "siblingOf",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Hub",
+                    "fieldname": "siblings",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "siblingOf": {
+                "name": "HubSibling",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "siblingOf",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Hub",
+                    "fieldname": "siblings",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "innerIntersection": {
+                "name": "innerIntersection",
+                "type": "or",
+                "asset": "Hub",
+                "ttc": null,
+                "own_children": {
+                    "Target:intersectionResult": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "HubSibling": {
+                                        "fieldname": "siblings",
+                                        "asset type": "Hub"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "intersection": {
+                                        "left": {
+                                            "HasSetA": {
+                                                "fieldname": "setA",
+                                                "asset type": "Target"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HasSetB": {
+                                                "fieldname": "setB",
+                                                "asset type": "Target"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "intersection"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "outerIntersection": {
+                "name": "outerIntersection",
+                "type": "or",
+                "asset": "Hub",
+                "ttc": null,
+                "own_children": {
+                    "Target:intersectionResult": [
+                        {
+                            "intersection": {
+                                "left": {
+                                    "collect": {
+                                        "left": {
+                                            "HubSibling": {
+                                                "fieldname": "siblings",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HasSetA": {
+                                                "fieldname": "setA",
+                                                "asset type": "Target"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "collect"
+                                },
+                                "right": {
+                                    "collect": {
+                                        "left": {
+                                            "HubSibling": {
+                                                "fieldname": "siblings",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HasSetB": {
+                                                "fieldname": "setB",
+                                                "asset type": "Target"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "collect"
+                                }
+                            },
+                            "type": "intersection"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Target": {
+        "name": "Target",
+        "associations": {
+            "inSetA": {
+                "name": "HasSetA",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "inSetA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setA",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "inSetB": {
+                "name": "HasSetB",
+                "info": {},
+                "left": {
+                    "asset": "Hub",
+                    "fieldname": "inSetB",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setB",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "intersectionResult": {
+                "name": "intersectionResult",
+                "type": "or",
+                "asset": "Target",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "Hub:innerIntersection": [
+                        {
+                            "collect": {
+                                "left": {
+                                    "intersection": {
+                                        "left": {
+                                            "HasSetA": {
+                                                "fieldname": "inSetA",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HasSetB": {
+                                                "fieldname": "inSetB",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "intersection"
+                                },
+                                "right": {
+                                    "HubSibling": {
+                                        "fieldname": "siblingOf",
+                                        "asset type": "Hub"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "collect"
+                        }
+                    ],
+                    "Hub:outerIntersection": [
+                        {
+                            "intersection": {
+                                "left": {
+                                    "collect": {
+                                        "left": {
+                                            "HasSetA": {
+                                                "fieldname": "inSetA",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HubSibling": {
+                                                "fieldname": "siblingOf",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "collect"
+                                },
+                                "right": {
+                                    "collect": {
+                                        "left": {
+                                            "HasSetB": {
+                                                "fieldname": "inSetB",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        },
+                                        "right": {
+                                            "HubSibling": {
+                                                "fieldname": "siblingOf",
+                                                "asset type": "Hub"
+                                            },
+                                            "type": "field"
+                                        }
+                                    },
+                                    "type": "collect"
+                                }
+                            },
+                            "type": "intersection"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}
