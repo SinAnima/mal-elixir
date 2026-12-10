@@ -41,7 +41,7 @@ mal-toolbox writes `logs/attackgraph.yml` because `log_configs['attackgraph_file
 
 The pin's `attackgraph.yml` is sha256 `c7fc6957c32d2dddfa18672f1a37ff2a23394c8030b0e4da2f112fbdaa11b6df`. Both files have the same 545 step names and the same 783 edges. They differ in 15 tag lists (`Override` versus a missing tag) and in 17 existence fields whose boolean value is the same and whose YAML spelling is not. The fresh file is the oracle.
 
-`MAL.AttackGraph.generate/3` matches those 545 nodes, those 783 edges, and the parent set of each of the 159 AND steps. The reached set has 68 steps. The toolbox file does not record a reached set. Entry points are in the 68. An unseeded cycle is not.
+`MAL.AttackGraph.generate/3` matches those 545 nodes, those 783 edges, and the parent set of each of the 159 AND steps. The toolbox file does not record a reached set. Entry points are in the reached set. An unseeded cycle is not. Reachability is partial until a mal-toolbox oracle exists: defense defaults follow the step's `[Enabled]` or `[Disabled]` text, and an instance value overrides that text.
 
 ## Gate
 

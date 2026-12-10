@@ -5,9 +5,34 @@ defmodule MAL.ThreatModel do
   This is not a `MAL.Model`. A finding is not an attack step, and
   `MAL.AttackGraph` is not used here. The optional model name is a label.
 
-  `load/1` reads the pytm JSON shape. `prepare/1` sorts flows, links
+  `load/2` reads the pytm JSON shape. `prepare/1` sorts flows, links
   responses, and applies the defaults pytm applies before findings are
   resolved. `evaluate/2` is `MAL.Threat.evaluate/2`.
+
+  A constructor name that matches more than one element is an error
+  naming both ids. `{:id, n}` selects one of them. JSON load keeps the
+  last declaration of a repeated name. A flow source or sink must be an
+  element that is not a flow and not a boundary.
+
+  ## Fields
+
+  - `name` is a binary such as `"my test tm"`.
+  - `description` is a binary such as `"aaa"`.
+  - `nodes` is a list of `MAL.ThreatModel.Element`. After `validate/1`
+    or `prepare/1` the first element is the one declared first. While
+    the model is still being built, the newest element is first.
+  - `data` is a list of `MAL.ThreatModel.Data` with the same order rule.
+  - `assumptions` is a list of `MAL.ThreatModel.Assumption`.
+  - `is_ordered`, `merge_responses`, `ignore_unused`, and `colormap`
+    are booleans. `is_ordered: true` is the pytm ordered model.
+  - `on_duplicates` is `:no_action`, `:ignore`, or `:restrict`.
+  - `prepared` is `true` after `prepare/1` and becomes `false` when an
+    element or a data item is added.
+  - `flow_ids` and `active_ids` are the prepared order, or `nil` before
+    that.
+  - `index`, `data_index`, `errors`, `next_id`, `reversed`, `stale`,
+    and `name_resolution` are internal. `name_resolution` is `:strict`
+    for constructors and `:last` for JSON.
 
   ## Example
 
@@ -49,7 +74,10 @@ defmodule MAL.ThreatModel do
             active_ids: nil,
             prepared: false,
             index: %{},
-            data_index: %{}
+            data_index: %{},
+            reversed: false,
+            stale: false,
+            name_resolution: :strict
 
   @typedoc "An architecture model."
   @type t :: %__MODULE__{
@@ -69,7 +97,10 @@ defmodule MAL.ThreatModel do
           active_ids: [integer()] | nil,
           prepared: boolean(),
           index: map(),
-          data_index: map()
+          data_index: map(),
+          reversed: boolean(),
+          stale: boolean(),
+          name_resolution: :strict | :last
         }
 
   @doc """
@@ -248,7 +279,7 @@ defmodule MAL.ThreatModel do
       ...>   |> MAL.ThreatModel.actor("User")
       ...>   |> MAL.ThreatModel.server("Web")
       ...>   |> MAL.ThreatModel.flow("Request", "User", "Web", protocol: "HTTP")
-      iex> List.last(model.nodes).name
+      iex> hd(model.nodes).name
       "Request"
 
   """
@@ -267,8 +298,8 @@ defmodule MAL.ThreatModel do
       ...>   |> MAL.ThreatModel.process("Client")
       ...>   |> MAL.ThreatModel.server("API")
       ...>   |> MAL.ThreatModel.req_reply("Client", "API", "Fetch")
-      iex> Enum.map(model.nodes, & &1.name) |> Enum.take(-2)
-      ["Fetch", "Reply to Fetch"]
+      iex> model.nodes |> Enum.map(& &1.name) |> Enum.take(2)
+      ["Reply to Fetch", "Fetch"]
 
   """
   @spec req_reply(t(), String.t(), String.t(), String.t(), keyword()) :: t()
@@ -286,7 +317,7 @@ defmodule MAL.ThreatModel do
       ...>   |> MAL.ThreatModel.datastore("DB")
       ...>   |> MAL.ThreatModel.flow("Sync", "API", "DB")
       ...>   |> MAL.ThreatModel.reply("Sync")
-      iex> List.last(model.nodes).name
+      iex> hd(model.nodes).name
       "Reply to Sync"
 
   """
@@ -314,6 +345,12 @@ defmodule MAL.ThreatModel do
   @doc """
   Builds an override for one threat id.
 
+  The keyword sets finding fields. `:response` replaces the response
+  text. `:severity`, `:description`, `:details`, `:mitigations`,
+  `:example`, `:references`, `:likelihood`, and `:cvss` are the other
+  fields preparation copies onto a finding. An override forces a
+  finding on an element that is not a flow.
+
   ## Examples
 
       iex> MAL.ThreatModel.override("INP03", response: "mitigated").threat_id
@@ -336,8 +373,8 @@ defmodule MAL.ThreatModel do
       "file"
 
   """
-  @spec load(Path.t()) :: {:ok, t()} | {:error, [Error.t()]}
-  def load(path), do: Decode.load(path)
+  @spec load(Path.t(), keyword()) :: {:ok, t()} | {:error, [Error.t()]}
+  def load(path, opts \\ []), do: Decode.load(path, opts)
 
   @doc """
   Loads a pytm JSON document from a string.
@@ -464,15 +501,14 @@ defmodule MAL.ThreatModel do
       ...>   |> MAL.ThreatModel.server("Web")
       ...>   |> MAL.ThreatModel.flow("Request", "User", "Web")
       ...>   |> MAL.ThreatModel.prepare()
-      iex> diagram = MAL.ThreatModel.to_dfd_mermaid(model)
+      iex> {:ok, diagram} = MAL.ThreatModel.to_dfd_mermaid(model)
       iex> String.starts_with?(diagram, "flowchart LR")
       true
 
   """
-  @spec to_dfd_mermaid(t(), keyword()) :: String.t()
+  @spec to_dfd_mermaid(t(), keyword()) :: {:ok, String.t()} | {:error, [Error.t()]}
   def to_dfd_mermaid(model, opts \\ []) do
-    {:ok, model} = prepare(model)
-    Diagram.dfd(model, opts)
+    with {:ok, model} <- prepare(model), do: {:ok, Diagram.dfd(model, opts)}
   end
 
   @doc """
@@ -486,15 +522,14 @@ defmodule MAL.ThreatModel do
       ...>   |> MAL.ThreatModel.server("Web")
       ...>   |> MAL.ThreatModel.flow("Request", "User", "Web")
       ...>   |> MAL.ThreatModel.prepare()
-      iex> diagram = MAL.ThreatModel.to_sequence_mermaid(model)
+      iex> {:ok, diagram} = MAL.ThreatModel.to_sequence_mermaid(model)
       iex> String.starts_with?(diagram, "sequenceDiagram")
       true
 
   """
-  @spec to_sequence_mermaid(t()) :: String.t()
+  @spec to_sequence_mermaid(t()) :: {:ok, String.t()} | {:error, [Error.t()]}
   def to_sequence_mermaid(model) do
-    {:ok, model} = prepare(model)
-    Diagram.sequence(model)
+    with {:ok, model} <- prepare(model), do: {:ok, Diagram.sequence(model)}
   end
 
   @doc """
@@ -509,7 +544,7 @@ defmodule MAL.ThreatModel do
 
   """
   @spec to_json(t()) :: String.t()
-  def to_json(model), do: Encode.to_json(model)
+  def to_json(model), do: model |> Store.ordered() |> Encode.to_json()
 
   @doc false
   defmacro __using__(_opts) do

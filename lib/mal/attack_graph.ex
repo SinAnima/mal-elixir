@@ -8,9 +8,12 @@ defmodule MAL.AttackGraph do
   reached from any one parent.
 
   The reached set is the fixpoint of those dependencies from the
-  attackers' entry points. A defense stored as `0.0` is off, so it is a
-  reached fact. A defense stored as `1.0` is on, so it is not a fact and
-  does not satisfy a parent. An existence step is a fact when its
+  attackers' entry points. A defense value of `0.0` is off, including on
+  a step marked `[Enabled]`, so it is a reached fact. A value greater
+  than `0.0` and at most `1.0` is on, so it is not a fact and does not
+  satisfy a parent. An unset `[Enabled]` defense is on. An unset
+  `[Disabled]` defense, or a defense with no annotation, is off. An
+  existence step is a fact when its
   requirement matches an instance. An absence step is a fact when its
   requirement matches nothing. A cycle that is not fed by one of those
   facts does not make its own steps reachable.
@@ -158,8 +161,8 @@ defmodule MAL.AttackGraph do
 
   `graph` is a `t:t/0`. Nodes are emitted in id order and edges in
   `from`, then `to`, order. A node that is shared or that sits on a
-  cycle is written once. Labels escape quotes and newlines. This
-  function does not render the diagram.
+  cycle is written once. Labels use Mermaid entity codes, and a newline
+  becomes `<br/>`. This function does not render the diagram.
 
   ## Returns
 
@@ -290,18 +293,9 @@ defmodule MAL.AttackGraph do
   end
 
   defp mermaid_node(node) do
-    label = mermaid_text("#{node.asset_name}:#{node.step}")
+    label = MAL.Mermaid.lines("#{node.asset_name}:#{node.step}")
     "n#{node.id}[\"#{label}\"]"
   end
 
   defp mermaid_edge(%{from: from, to: to}), do: "n#{from} --> n#{to}"
-
-  defp mermaid_text(text) do
-    text
-    |> String.replace("\\", "\\\\")
-    |> String.replace("\"", "\\\"")
-    |> String.replace("\n", " ")
-    |> String.replace("[", "［")
-    |> String.replace("]", "］")
-  end
 end

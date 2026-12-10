@@ -20,7 +20,17 @@ defmodule MAL.ModelTest do
     {:ok, program} = MAL.Model.fetch_asset(model, 1)
     assert program.defenses["notPresent"] == 1.0
     {:ok, attacker} = MAL.Model.fetch_attacker(model, 14)
-    assert hd(attacker.entry_points).steps == ["attemptCredentialsReuse"]
+
+    assert Enum.map(attacker.entry_points, &{&1.asset_id, &1.name}) == [
+             {0, "OS App"},
+             {6, "Credentials:6"},
+             {7, "Credentials:7"},
+             {9, "Credentials:9"}
+           ]
+
+    assert Enum.find(attacker.entry_points, &(&1.name == "Credentials:6")).steps == [
+             "attemptCredentialsReuse"
+           ]
   end
 
   test "json uses the same structs, including string ids" do

@@ -5,25 +5,21 @@
 
 ## Assumptions
 
-<%= for assumption <- @model.assumptions do %>
-| <%= escape(assumption.name) %> |
-<% end %>
+| Assumption | Excludes |
+| --- | --- |
+<%= assumption_rows(@model) %>
 
 ## Dataflows
 
 | Name | From | To | Data | Protocol | Port |
 | --- | --- | --- | --- | --- | --- |
-<%= for flow <- flows(@model) do %>
-| <%= escape(flow.name) %> | <%= escape(name_of(@model, flow.source_id)) %> | <%= escape(name_of(@model, flow.sink_id)) %> | <%= escape(data_names(@model, flow)) %> | <%= escape(attr(flow, "protocol")) %> | <%= attr(flow, "dstPort") %> |
-<% end %>
+<%= flow_rows(@model) %>
 
 ## Data dictionary
 
 | Name | Description | Classification |
 | --- | --- | --- |
-<%= for data <- @model.data do %>
-| <%= escape(data.name) %> | <%= escape(data.description) %> | <%= member(data.classification) %> |
-<% end %>
+<%= data_rows(@model) %>
 
 ## Potential threats
 

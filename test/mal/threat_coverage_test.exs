@@ -95,10 +95,28 @@ defmodule MAL.ThreatCoverageTest do
     ]
 
     {:ok, analysis} = Threat.evaluate(model, rules)
-    assert Enum.any?(analysis.findings, &(&1.threat_id == "N"))
-    assert Enum.any?(analysis.findings, &(&1.threat_id == "C"))
-    assert Enum.any?(analysis.incomplete, &(&1.sid == "L"))
-    refute Enum.any?(analysis.findings, &(&1.threat_id == "T"))
+
+    assert Enum.map(analysis.findings, & &1.threat_id) == [
+             "N",
+             "A",
+             "N",
+             "A",
+             "N",
+             "A",
+             "N",
+             "A",
+             "N",
+             "A",
+             "C",
+             "N",
+             "A",
+             "C",
+             "N",
+             "A",
+             "C"
+           ]
+
+    assert Enum.map(analysis.incomplete, & &1.sid) == ["L"]
 
     assert {:error, [%{construct: "limit"}]} = Threat.evaluate(model, rules, max_findings: 0)
 
@@ -125,36 +143,40 @@ defmodule MAL.ThreatCoverageTest do
         analysis.model
       end)
 
-    diagram = ThreatModel.to_dfd_mermaid(painted, colormap: true, merge_responses: true)
+    {:ok, diagram} = ThreatModel.to_dfd_mermaid(painted, colormap: true, merge_responses: true)
     assert diagram =~ "veryHigh"
     assert diagram =~ "medium"
     assert diagram =~ "veryLow"
     assert diagram =~ "A very long"
 
-    sequence = ThreatModel.to_sequence_mermaid(painted)
+    {:ok, sequence} = ThreatModel.to_sequence_mermaid(painted)
     assert sequence =~ "database"
     assert sequence =~ "-->>"
   end
 
-  test "report and schema helpers cover the unused clauses" do
+  test "report helpers describe an element and reject anything else" do
+    model = ThreatModel.new(name: "demo") |> ThreatModel.server("Web")
+    {:ok, model} = ThreatModel.validate(model)
+    web = Enum.find(model.nodes, &(&1.name == "Web"))
+
     assert Report.escape(nil) == ""
+    assert Report.escape("<web>") == "&lt;web&gt;"
+    assert Report.finding_count(web) == "0"
+    assert Report.element_type(web) == "Server"
+    assert Report.in_scope_findings(web) == []
     assert Report.finding_count(%{}) =~ "ERROR"
     assert Report.element_type(%{}) =~ "ERROR"
     assert Report.in_scope_findings(%{}) =~ "ERROR"
-
-    model = ThreatModel.new(name: "demo") |> ThreatModel.server("Web")
     assert Report.parent_name(model, 99) =~ "missing element"
     assert Schema.kind?(:server)
     refute Schema.kind?(:data)
     assert Schema.data_field?("format")
     assert Schema.data_default("format") == ""
-    assert Schema.own_fields()[:server]
+    assert Schema.own_fields()[:server]["usesCache"] == false
     assert Schema.data_fields()["isPII"] == false
-
-    {:ok, model} = ThreatModel.validate(model)
-    web = Enum.find(model.nodes, &(&1.name == "Web"))
     assert {:ok, "Web"} = Access.get(model, web, "name")
-    assert {:ok, _} = Access.get(model, web, "levels")
+    assert {:ok, levels} = Access.get(model, web, "levels")
+    assert levels == MapSet.new([0])
     assert {:ok, []} = Access.get(model, web, "sourceFiles")
     assert {:ok, []} = Access.get(model, web, "assumptions")
     assert {:ok, []} = Access.get(model, web, "overrides")

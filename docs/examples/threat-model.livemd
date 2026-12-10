@@ -1,0 +1,43 @@
+# Threat model
+
+The `tm.py` system from OWASP pytm (MIT). The Elixir cell builds that system and prints the Mermaid text. The fenced block below is the same diagram, which Livebook renders.
+
+```elixir
+model =
+  MAL.ThreatModel.new(name: "my test tm", description: "aaa", is_ordered: true, on_duplicates: :ignore)
+  |> MAL.ThreatModel.boundary("Internet")
+  |> MAL.ThreatModel.boundary("Server/DB")
+  |> MAL.ThreatModel.actor("User", in_boundary: "Internet")
+  |> MAL.ThreatModel.server("Web Server")
+  |> MAL.ThreatModel.datastore("SQL Database", in_boundary: "Server/DB")
+  |> MAL.ThreatModel.data("Password", classification: "SECRET", lifetime: "LONG")
+  |> MAL.ThreatModel.flow("Request", "User", "Web Server", data: ["Password"], note: "bbb")
+  |> MAL.ThreatModel.flow("Insert", "Web Server", "SQL Database", note: "ccc")
+  |> MAL.ThreatModel.flow("Select", "SQL Database", "Web Server")
+  |> MAL.ThreatModel.flow("Response", "Web Server", "User")
+
+{:ok, dfd} = MAL.ThreatModel.to_dfd_mermaid(model)
+{:ok, sequence} = MAL.ThreatModel.to_sequence_mermaid(model)
+{:ok, analysis} = MAL.Threat.evaluate(model)
+report = MAL.Threat.report(analysis)
+true = String.starts_with?(dfd, "flowchart LR")
+true = String.starts_with?(sequence, "sequenceDiagram")
+true = Enum.any?(analysis.findings, &(&1.threat_id == "AA01"))
+true = String.contains?(report, "| Request |")
+IO.puts(dfd)
+```
+
+```mermaid
+flowchart LR
+  subgraph b1["Internet"]
+    n3["User"]
+  end
+  n4["Web Server"]
+  subgraph b2["Server/DB"]
+    n5["SQL Database"]
+  end
+  n3 -->|Request| n4
+  n4 -->|Insert| n5
+  n5 -->|Select| n4
+  n4 -->|Response| n3
+```

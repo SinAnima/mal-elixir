@@ -19,6 +19,23 @@ The catalog and the example `tm.py` system match pytm `TM.check` and
 `TM.resolve` at `5c0ecddb`. A source path that leaves the model directory
 is rejected.
 
+`to_dfd_mermaid/2` and `to_sequence_mermaid/1` return
+`{:ok, text} | {:error, errors}`. A rule requires `:condition` and
+`:severity`. `MAL.Threat.rule/2` builds one rule with those checks.
+`Analysis.coverage` counts rules evaluated, matched, excluded, and
+incomplete. `MAL.Model.load/2` and `MAL.ThreatModel.load/2` take
+`:max_bytes`.
+
+A defense value outside `0.0..1.0` is rejected. `0.0` is off. A value
+above `0.0` and at most `1.0` is on. An unset `[Enabled]` defense is on,
+and an unset `[Disabled]` defense or a defense with no annotation is
+off. The instance value overrides the step text. `Bernoulli` and other
+defense time-to-compromise forms are a validation error.
+
+An ambiguous constructor name is an error. `{:id, n}` selects one
+element. A repeated JSON name resolves to the last declaration.
+`threatsFile` is rejected.
+
 ## 0.2.0 (2026-12-08)
 
 Loads instance models and builds a logical attack graph. coreLang 1.0.0

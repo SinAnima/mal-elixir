@@ -53,3 +53,7 @@ jobs:
 
       - name: Docs
         run: mix docs --warnings-as-errors
+
+      - name: Clean consumer
+        if: matrix.elixir == '1.20'
+        run: bash script/consumer_compile.sh

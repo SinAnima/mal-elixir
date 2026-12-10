@@ -9,22 +9,31 @@ defmodule MAL.Model.Decode do
 
   @doc false
   @spec yaml(String.t()) :: {:ok, map()} | {:error, [Error.t()]}
-  def yaml(source) when is_binary(source) do
+  def yaml(source, opts \\ []) when is_binary(source) and is_list(opts) do
     Application.ensure_all_started(:yamerl)
+    max_nodes = Keyword.get(opts, :max_nodes, 1_000_000)
 
-    case :yamerl_constr.string(source, detailed_constr: true) do
-      [] ->
-        {:error, [error("syntax", "YAML document is empty")]}
+    try do
+      case :yamerl_constr.string(source, detailed_constr: true) do
+        [] ->
+          {:error, [error("syntax", "YAML document is empty")]}
 
-      [doc] ->
-        {:ok, yaml_node(doc)}
+        [doc] ->
+          case yaml_node(doc, 0, max_nodes) do
+            {:ok, value, _count} -> {:ok, value}
+            {:error, errors} -> {:error, errors}
+          end
 
-      _ ->
-        {:error, [error("syntax", "YAML document must contain one document")]}
+        _ ->
+          {:error, [error("syntax", "YAML document must contain one document")]}
+      end
+    rescue
+      exception ->
+        {:error, [error("syntax", Exception.message(exception))]}
+    catch
+      :throw, {:yamerl_exception, errors} ->
+        {:error, Enum.map(errors, &yamerl_error/1)}
     end
-  rescue
-    exception ->
-      {:error, [error("syntax", Exception.message(exception))]}
   end
 
   @doc false
@@ -143,9 +152,13 @@ defmodule MAL.Model.Decode do
     map
     |> Enum.map(fn {label, body} -> entry_point(label, body) end)
     |> collect()
+    |> sort_points()
   end
 
   defp entry_points(_other), do: {:error, [error("syntax", "entry_points must be an object")]}
+
+  defp sort_points({:ok, points}), do: {:ok, Enum.sort_by(points, &{&1.asset_id, &1.name})}
+  defp sort_points({:error, _} = error), do: error
 
   defp entry_point(label, body) do
     with {:ok, label} <- text_value(label, "entry point name"),
@@ -244,16 +257,7 @@ defmodule MAL.Model.Decode do
 
   defp number(_value, label), do: {:error, [error("syntax", "#{label} must be a number")]}
 
-  defp collect(items) do
-    Enum.reduce_while(items, {:ok, []}, fn
-      {:ok, value}, {:ok, acc} -> {:cont, {:ok, [value | acc]}}
-      {:error, errors}, _acc -> {:halt, {:error, errors}}
-    end)
-    |> case do
-      {:ok, acc} -> {:ok, Enum.reverse(acc)}
-      {:error, _} = error -> error
-    end
-  end
+  defp collect(items), do: MAL.Fold.collect(items)
 
   defp collect_pairs(items) do
     case collect(items) do
@@ -268,20 +272,55 @@ defmodule MAL.Model.Decode do
   defp sort_links({:ok, links}), do: {:ok, Enum.sort_by(links, & &1.id)}
   defp sort_links({:error, _} = error), do: error
 
-  defp yaml_node({:yamerl_doc, root}), do: yaml_node(root)
-
-  defp yaml_node({:yamerl_map, _, _, _, pairs}) do
-    Map.new(pairs, fn {key, value} -> {yaml_node(key), yaml_node(value)} end)
+  defp yaml_node(_node, count, max) when count > max do
+    {:error, [error("limit", "YAML document exceeds #{max} nodes")]}
   end
 
-  defp yaml_node({:yamerl_seq, _, _, _, items, _count}), do: Enum.map(items, &yaml_node/1)
+  defp yaml_node({:yamerl_doc, root}, count, max), do: yaml_node(root, count, max)
 
-  defp yaml_node({:yamerl_str, _, _, _, text}), do: io_text(text)
-  defp yaml_node({:yamerl_int, _, _, _, value}), do: value
-  defp yaml_node({:yamerl_float, _, _, _, value}), do: value
-  defp yaml_node({:yamerl_bool, _, _, _, value}), do: value
-  defp yaml_node({:yamerl_null, _, _, _}), do: nil
-  defp yaml_node({:yamerl_null, _, _, _, _value}), do: nil
+  defp yaml_node({:yamerl_map, _, _, _, pairs}, count, max) do
+    Enum.reduce_while(pairs, {:ok, %{}, count + 1}, fn {key, value}, {:ok, acc, count} ->
+      with {:ok, key, count} <- yaml_node(key, count, max),
+           {:ok, value, count} <- yaml_node(value, count, max) do
+        {:cont, {:ok, Map.put(acc, key, value), count}}
+      else
+        {:error, errors} -> {:halt, {:error, errors}}
+      end
+    end)
+  end
+
+  defp yaml_node({:yamerl_seq, _, _, _, items, _length}, count, max) do
+    Enum.reduce_while(items, {:ok, [], count + 1}, fn item, {:ok, acc, count} ->
+      case yaml_node(item, count, max) do
+        {:ok, value, count} -> {:cont, {:ok, [value | acc], count}}
+        {:error, errors} -> {:halt, {:error, errors}}
+      end
+    end)
+    |> case do
+      {:ok, items, count} -> {:ok, Enum.reverse(items), count}
+      {:error, errors} -> {:error, errors}
+    end
+  end
+
+  defp yaml_node({:yamerl_str, _, _, _, text}, count, _max), do: {:ok, io_text(text), count + 1}
+  defp yaml_node({:yamerl_int, _, _, _, value}, count, _max), do: {:ok, value, count + 1}
+  defp yaml_node({:yamerl_float, _, _, _, value}, count, _max), do: {:ok, value, count + 1}
+  defp yaml_node({:yamerl_bool, _, _, _, value}, count, _max), do: {:ok, value, count + 1}
+  defp yaml_node({:yamerl_null, _, _, _}, count, _max), do: {:ok, nil, count + 1}
+  defp yaml_node({:yamerl_null, _, _, _, _value}, count, _max), do: {:ok, nil, count + 1}
+
+  defp yamerl_error(reason) do
+    {message, line, column} = yamerl_parts(reason)
+    error("syntax", "#{message} at line #{line}, column #{column}")
+  end
+
+  defp yamerl_parts({:yamerl_parsing_error, _type, message, line, column, _, _, _}) do
+    {io_text(message), line, column}
+  end
+
+  defp yamerl_parts(other) do
+    {inspect(other), 1, 1}
+  end
 
   defp io_text(text) when is_binary(text), do: text
 

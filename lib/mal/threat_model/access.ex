@@ -119,12 +119,17 @@ defmodule MAL.ThreatModel.Access do
   defp fetch_optional(_model, {:ref, name}, label), do: {:error, "unresolved #{label} #{name}"}
 
   defp map_ids(model, ids, fetch, label) do
-    Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
-      case fetch.(model, id) do
-        {:ok, item} -> {:cont, {:ok, acc ++ [item]}}
-        :error -> {:halt, {:error, "missing #{label} #{inspect(id)}"}}
-      end
-    end)
+    case MAL.Fold.reduce(ids, [], &collect_id(&1, &2, model, fetch, label)) do
+      {:ok, items} -> {:ok, Enum.reverse(items)}
+      {:error, message} -> {:error, message}
+    end
+  end
+
+  defp collect_id(id, acc, model, fetch, label) do
+    case fetch.(model, id) do
+      {:ok, item} -> {:ok, [item | acc]}
+      :error -> {:error, "missing #{label} #{inspect(id)}"}
+    end
   end
 
   defp fetch_node(model, id) do

@@ -22,12 +22,19 @@ From the repository root, with `upstream/pytm` checked out at `5c0ecddb0c17686f9
 
 The script loads `tm.py` and the `Testpytm` per-SID setups, then runs each fixture through `TM.check` and `TM.resolve`. It writes `test/fixtures/upstream/pytm/oracle.json`, sha256 `b18b046ac32f5b4d63fc5cb1fbdb5586a76396076c562fc009fb071c63ceee28`. `mix test` reads that file. It does not start Python.
 
-A request flow's protocol is replaced from the sink, and a response flow's protocol is replaced from the source. That is pytm `_safeset`. Per-SID fixtures that set a flow protocol also set it on that endpoint, so the condition still sees it after preparation. The `tm.py` system fixture does not: its flow protocols are overwritten by the endpoint defaults, and the oracle records that result.
-
 ## Deviations
 
 - A source path that leaves the model directory is an error. pytm joins it to the model directory and reads it. A missing file is still a warning and is skipped. Staleness reports both directions, using `>=` days.
-- Duplicate names in JSON resolve to the first declaration. pytm's loader keeps the last.
+- Duplicate names in JSON resolve to the last declaration, matching pytm's loader. The constructors treat a repeated name as an error. `{:id, n}` selects one element.
+- A request flow's protocol is replaced from the sink, and a response flow's protocol is replaced from the source. That is pytm `_safeset`. Per-SID fixtures that set a flow protocol also set it on that endpoint, so the condition still sees it after preparation. The `tm.py` system fixture does not: its flow protocols are overwritten by the endpoint defaults, and the oracle records that result.
 - JSON `lifetime` is stored on the data item. It is not `credentialsLife`. Catalog conditions read `credentialsLife`.
 - An unknown field or control is an error. pytm models allow extra attributes.
 - Diagrams are Mermaid. There is no Graphviz or PlantUML output.
+
+## Verification
+
+`mix ci` on 2026-12-10 passed: compile with warnings as errors, format, Credo strict, Doctor, 269 tests (155 doctests and 114 tests), coverage 90.31%, and docs with warnings as errors. One benchmark test is excluded from that run.
+
+`mix hex.build` includes `lib`, `lib/mix`, `priv/threat/report.md.eex`, `docs/articles`, `docs/guides` (`language.md`, `models.md`, `attack-graphs.md`, `threat-models.md`, `reference-tooling.md`), `docs/examples` (`declaring-a-language.livemd`, `threat-model.livemd`), `docs/COMPATIBILITY.md`, `docs/UPSTREAM.md`, `README.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `mix.exs`, and `.formatter.exs`. It does not include `docs/stages` or `docs/inventory`.
+
+`script/check_mermaid.sh` runs `@mermaid-js/mermaid-cli` on an attack graph, a data-flow diagram, and a sequence diagram. It is not part of `mix ci`. `script/consumer_compile.sh` unpacks the package, compiles it from a throwaway project, and calls `MAL.Threat.Report`. CI runs that script on the Elixir 1.20 job. It is not part of local `mix ci`.

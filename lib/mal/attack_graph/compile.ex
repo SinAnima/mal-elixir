@@ -57,7 +57,15 @@ defmodule MAL.AttackGraph.Compile do
     end
   end
 
-  defp base?(%Node{kind: :defense, id: id}, defenses), do: Map.get(defenses, id) == 0.0
+  defp base?(%Node{kind: :defense, id: id, ttc: ttc}, defenses) do
+    case Map.get(defenses, id) do
+      value when value == 0.0 -> true
+      value when is_number(value) and value > 0.0 and value <= 1.0 -> false
+      nil -> ttc in [nil, "Disabled"]
+      _other -> false
+    end
+  end
+
   defp base?(%Node{kind: :existence, existence: true}, _defenses), do: true
   defp base?(%Node{kind: :absence, existence: false}, _defenses), do: true
   defp base?(_node, _defenses), do: false

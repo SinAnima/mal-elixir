@@ -194,6 +194,37 @@ defmodule MAL.ThreatModel.Schema do
                  Enum.flat_map(@own_fields, fn {_kind, fields} -> Map.keys(fields) end) ++
                  @structural
 
+  @kind_defaults (
+                   parents = @parents
+                   own = @own_fields
+
+                   chain = fn chain, kind ->
+                     case Map.fetch(parents, kind) do
+                       {:ok, parent} -> chain.(chain, parent) ++ [kind]
+                       :error -> [kind]
+                     end
+                   end
+
+                   Map.new([:element | Map.keys(parents)], fn kind ->
+                     merged =
+                       Enum.reduce(chain.(chain, kind), %{}, fn step, acc ->
+                         Map.merge(acc, Map.get(own, step, %{}))
+                       end)
+
+                     {kind, merged}
+                   end)
+                 )
+
+  @snake_to_camel Map.new(Enum.uniq(@field_names), fn camel ->
+                    snake =
+                      camel
+                      |> String.replace(~r/([A-Z]+)([A-Z][a-z])/, "\\1_\\2")
+                      |> String.replace(~r/([a-z\d])([A-Z])/, "\\1_\\2")
+                      |> String.downcase()
+
+                    {snake, camel}
+                  end)
+
   @doc false
   @spec kind?(term()) :: boolean()
   def kind?(kind), do: is_map_key(@class_names, kind) and kind != :data
@@ -223,11 +254,7 @@ defmodule MAL.ThreatModel.Schema do
 
   @doc false
   @spec defaults(atom()) :: map()
-  def defaults(kind) do
-    kind
-    |> chain()
-    |> Enum.reduce(%{}, fn step, acc -> Map.merge(acc, Map.get(@own_fields, step, %{})) end)
-  end
+  def defaults(kind), do: Map.fetch!(@kind_defaults, kind)
 
   @doc false
   @spec data_default(String.t()) :: term()
@@ -263,7 +290,7 @@ defmodule MAL.ThreatModel.Schema do
   @spec canonical_key(atom() | String.t()) :: String.t()
   def canonical_key(key) do
     text = to_string(key)
-    Map.get(snake_to_camel(), text, text)
+    Map.get(@snake_to_camel, text, text)
   end
 
   @doc false
@@ -342,23 +369,10 @@ defmodule MAL.ThreatModel.Schema do
   @spec data_fields() :: map()
   def data_fields, do: @data_fields
 
-  defp chain(kind), do: Enum.reverse([kind | parents(kind)])
-
   defp parents(kind, acc) do
     case Map.fetch(@parents, kind) do
       {:ok, parent} -> parents(parent, [parent | acc])
       :error -> acc
     end
-  end
-
-  defp snake_to_camel do
-    Map.new(Enum.uniq(@field_names), fn camel -> {snake(camel), camel} end)
-  end
-
-  defp snake(camel) do
-    camel
-    |> String.replace(~r/([A-Z]+)([A-Z][a-z])/, "\\1_\\2")
-    |> String.replace(~r/([a-z\d])([A-Z])/, "\\1_\\2")
-    |> String.downcase()
   end
 end

@@ -6,7 +6,7 @@ defmodule MAL.Model.Attacker do
 
   - `id` is the stable integer from the model file.
   - `name` is a binary.
-  - `entry_points` is a list of `MAL.Model.EntryPoint` in file order.
+  - `entry_points` is a list of `MAL.Model.EntryPoint`, sorted by asset id and then name.
 
   ## Example
 

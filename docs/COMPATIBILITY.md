@@ -44,13 +44,13 @@ Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay 
 | Override `->` and append `+>` | `attackstep_override.mal`; coreLang `+>` | verified. `inheritance fixtures resolve extends and append`. A redeclared step with no arrow keeps the parent reaches |
 | `let` and calls | coreLang | verified. The coreLang load. A call is an asset expression |
 | Info strings | coreLang | verified. Stored on the asset, category, association, or step |
-| Defense `#` | exampleLang `encrypted`; coreLang | verified. `exampleLang loads defenses and stores time-to-compromise text`. A value of `0.0` is off and is a reached fact. `1.0` is on and is not |
+| Defense `#` | exampleLang `encrypted`; coreLang | partial. `exampleLang loads defenses and stores time-to-compromise text`. `0.0` is off and is a reached fact, including on `[Enabled]`. A value in `(0.0, 1.0]` is on. An unset `[Enabled]` defense is on. An unset `[Disabled]` defense, or a defense with no annotation, is off. `Bernoulli` and any other defense TTC text is a validation error. Reachability has no mal-toolbox oracle |
 | TTC text | exampleLang `crack`; coreLang | verified. The bracket text is stored. It is not sampled |
 | Existence `E` / `!E` and `<-` | coreLang | verified. The attack-graph test `existence and absence follow whether the requirement matches` |
 | Multi-hop, `*`, `\/`, `/\`, `-`, and type filters | coreLang `propagateOneCredentialCompromised` | verified. The coreLang test and `transitive reaches, lets, and type filters ground the same assets` |
 | Tags and CIA text | coreLang | verified. Stored on the step. CIA text is not interpreted |
 | Instance YAML and JSON | `simple_example_model.yml` | verified. `the simple example model matches coreLang` |
-| Attack graph | the fresh mal-toolbox graph | verified. 545 nodes and 783 edges |
+| Attack graph | the fresh mal-toolbox graph | partial. 545 nodes and 783 edges are verified. Reachability is computed here and is not compared with a toolbox reached set |
 
 ## Stage 03
 
@@ -76,7 +76,10 @@ Pin: OWASP/pytm `v1.4.1` at `5c0ecddb0c17686f9efc8dd1fa4211e4461fe2fe`. The cata
 These are deliberate. The tests lock the Elixir behavior.
 
 - A source path outside the model directory is construct `"stale"`. pytm joins the path and reads it. A missing file is a warning and is skipped. Both directions are reported when the age is at least the requested number of days.
-- The same JSON name resolves to the first declaration. pytm's loader keeps the last. Two boundaries with the same name are still different objects.
+- A repeated JSON name resolves to the last declaration, matching pytm's loader. The constructors treat a repeated name as an error unless the caller passes `{:id, n}`. Two boundaries with the same name are still different objects.
+- A flow's `source` and `sink` must be an element that is not a flow and not a boundary. pytm accepts any element. `inBoundary` must name a boundary. `response` and `responseTo` must name flows.
+- Top-level `threatsFile` is rejected. The catalog is the vendored v1.4.1 rules. A custom catalog is not loaded from that field.
+- Defense time-to-compromise text other than `Enabled`, `Disabled`, or none is rejected. pytm and mal-toolbox may treat `Bernoulli(p)` as a distribution. This library does not sample it.
 - JSON `lifetime` is its own data field. It is not `credentialsLife`.
 - An unknown field or control is an error. pytm allows extra attributes.
 - Diagrams are Mermaid flowcharts and sequence diagrams. pytm writes Graphviz DOT and PlantUML.

@@ -17,10 +17,9 @@ defmodule Mix.Tasks.Mal.Threat.Seq do
     Mix.Task.run("app.start")
     {_opts, rest} = CLI.parse(args)
 
-    rest
-    |> CLI.path()
-    |> CLI.load()
-    |> MAL.ThreatModel.to_sequence_mermaid()
-    |> IO.puts()
+    case rest |> CLI.path() |> CLI.load() |> MAL.ThreatModel.to_sequence_mermaid() do
+      {:ok, diagram} -> IO.binwrite(:stdio, diagram)
+      {:error, errors} -> Mix.raise(Enum.map_join(errors, "\n", & &1.message))
+    end
   end
 end

@@ -8,7 +8,7 @@ The reached set is the steps an attacker can get to from the entry points. A cyc
 
 ## Defenses and existence
 
-A defense value of `0.0` is off. The protection is absent, so the defense step is a reached fact and can satisfy a parent. A value of `1.0` is on. The step is not a fact, and an AND step that lists it as a parent stays unreached until every parent, including that defense, is reached. An unset defense is not a fact.
+A defense value of `0.0` is off, including on a step marked `[Enabled]`. The protection is absent, so the defense step is a reached fact and can satisfy a parent. A value greater than `0.0` and at most `1.0` is on. The step is not a fact, and an AND step that lists it as a parent stays unreached until every parent, including that defense, is reached. An instance value overrides the step text. When the value is unset, `[Enabled]` is on and `[Disabled]` or a missing annotation is off. Other time-to-compromise forms, such as `Bernoulli(p)`, are a validation error.
 
 An existence step is a fact when one of its `<-` requirements matches an instance. An absence step is a fact when none of them do. Those facts are independent of the attackers. They still only reach the steps their edges name.
 

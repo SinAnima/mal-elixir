@@ -43,9 +43,18 @@ defmodule MAL.ThreatModel.Prepare do
 
   defp finish(model, flows) do
     model = Enum.reduce(flows, model, &defaults(&2, &1))
-    model = finalize_data(model)
+    model = model |> finalize_data() |> Store.ordered()
     active = active_ids(model)
     %{model | flow_ids: Enum.map(flows, & &1.id), active_ids: active, prepared: true}
+  end
+
+  defp duplicate_override(node) do
+    {sid, _count} =
+      node.overrides
+      |> Enum.frequencies_by(& &1.threat_id)
+      |> Enum.find(fn {_sid, count} -> count > 1 end)
+
+    "Finding #{sid} have more than one override in #{node.name}"
   end
 
   defp flow_nodes(model), do: Enum.filter(model.nodes, &(&1.kind == :dataflow))
@@ -134,11 +143,11 @@ defmodule MAL.ThreatModel.Prepare do
   defp compare_groups(model, flows) do
     groups = Enum.group_by(flows, &{&1.source_id, &1.sink_id})
 
-    Enum.reduce_while(groups, {:ok, flows}, fn {_key, group}, {:ok, flows} ->
+    MAL.Fold.reduce(groups, flows, fn {_key, group}, flows ->
       case pair(model, group) do
-        :ok -> {:cont, {:ok, flows}}
-        {:ignore, ids} -> {:cont, {:ok, mark_drawn(flows, ids)}}
-        {:error, error} -> {:halt, {:error, [error]}}
+        :ok -> {:ok, flows}
+        {:ignore, ids} -> {:ok, mark_drawn(flows, ids)}
+        {:error, error} -> {:error, [error]}
       end
     end)
     |> case do
@@ -404,7 +413,9 @@ defmodule MAL.ThreatModel.Prepare do
   end
 
   defp finalize_data(model) do
-    Enum.reduce(model.data, model, fn data, model ->
+    Enum.reduce(model.data, model, fn listed, model ->
+      data = Store.data(model, listed.id)
+
       carried =
         data.carried_by
         |> Enum.map(&Store.node(model, &1))
@@ -547,7 +558,7 @@ defmodule MAL.ThreatModel.Prepare do
           [
             %Error{
               construct: "element",
-              message: "duplicate override on #{node.name}",
+              message: duplicate_override(node),
               element_id: node.id
             }
           ]}}

@@ -26,7 +26,6 @@ defmodule MAL.MixProject do
           MAL.BlockLanguage,
           MAL.TutorialLanguage,
           MAL.CompilerProjection,
-          MAL.Threat.Translate,
           Mix.Tasks.Mal.Threat.Translate
         ]
       ]
@@ -73,11 +72,11 @@ defmodule MAL.MixProject do
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs/articles docs/guides docs/examples docs/COMPATIBILITY.md docs/UPSTREAM.md)
+        ~w(lib priv .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs/articles docs/guides docs/examples docs/COMPATIBILITY.md docs/UPSTREAM.md)
     ]
   end
 
-  # Sidebar order: Intro, Our Mal in Detail, Guides, Examples & Livebooks,
+  # Sidebar order: Intro, Our MAL in Detail, Guides, Examples & Livebooks,
   # then the Modules tab under API, then CHANGELOG.
   defp docs do
     [
@@ -91,14 +90,17 @@ defmodule MAL.MixProject do
         "docs/COMPATIBILITY.md",
         "docs/UPSTREAM.md",
         "docs/guides/language.md",
+        "docs/guides/models.md",
+        "docs/guides/attack-graphs.md",
         "docs/guides/threat-models.md",
         "docs/guides/reference-tooling.md",
         "docs/examples/declaring-a-language.livemd",
+        "docs/examples/threat-model.livemd",
         "CHANGELOG.md"
       ],
       groups_for_extras: [
         Intro: ["README.md"],
-        "Our Mal in Detail": [
+        "Our MAL in Detail": [
           "docs/articles/language-model-attack-graph.md",
           "docs/articles/datalog-and-mal.md",
           "docs/articles/beam-semantics.md",
@@ -113,7 +115,10 @@ defmodule MAL.MixProject do
           "docs/guides/threat-models.md",
           "docs/guides/reference-tooling.md"
         ],
-        "Examples & Livebooks": ["docs/examples/declaring-a-language.livemd"],
+        "Examples & Livebooks": [
+          "docs/examples/declaring-a-language.livemd",
+          "docs/examples/threat-model.livemd"
+        ],
         CHANGELOG: ["CHANGELOG.md"]
       ],
       groups_for_modules: [

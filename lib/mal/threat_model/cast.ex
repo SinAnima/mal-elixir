@@ -77,103 +77,104 @@ defmodule MAL.ThreatModel.Cast do
   def override(_other), do: {:error, "an override needs a threat id and the fields it sets"}
 
   @doc false
-  @spec apply_options(atom(), map(), [Error.t()]) :: {map(), [Error.t()]}
-  def apply_options(kind, input, errors) when is_map(input) or is_list(input) do
+  @spec apply_options(atom(), map(), [Error.t()], integer() | nil) :: {map(), [Error.t()]}
+  def apply_options(kind, input, errors, id \\ nil) when is_map(input) or is_list(input) do
     pairs = if is_list(input), do: input, else: Map.to_list(input)
 
     Enum.reduce(pairs, {%{}, errors}, fn {key, value}, {acc, errors} ->
       name = Schema.canonical_key(key)
-      put_option(kind, acc, errors, name, value)
+      put_option(kind, acc, errors, name, value, id)
     end)
   end
 
-  defp put_option(_kind, acc, errors, "name", _value), do: {acc, errors}
+  defp put_option(_kind, acc, errors, "name", _value, _id), do: {acc, errors}
 
-  defp put_option(_kind, acc, errors, "inScope", value) when is_boolean(value) do
+  defp put_option(_kind, acc, errors, "inScope", value, _id) when is_boolean(value) do
     {Map.put(acc, :in_scope, value), errors}
   end
 
-  defp put_option(_kind, acc, errors, "levels", value) do
+  defp put_option(_kind, acc, errors, "levels", value, id) do
     case levels(value) do
       {:ok, set} -> {Map.put(acc, :levels, set), errors}
-      {:error, message} -> {acc, [error("element", message) | errors]}
+      {:error, message} -> {acc, [error("element", message, id) | errors]}
     end
   end
 
-  defp put_option(_kind, acc, errors, "inBoundary", nil), do: {acc, errors}
+  defp put_option(_kind, acc, errors, "inBoundary", nil, _id), do: {acc, errors}
 
-  defp put_option(_kind, acc, errors, "inBoundary", value) do
+  defp put_option(_kind, acc, errors, "inBoundary", value, _id) do
     {Map.put(acc, :in_boundary, ref(value)), errors}
   end
 
-  defp put_option(_kind, acc, errors, "sourceFiles", value) when is_list(value) do
+  defp put_option(_kind, acc, errors, "sourceFiles", value, id) when is_list(value) do
     if Enum.all?(value, &is_binary/1) do
       {Map.put(acc, :source_files, value), errors}
     else
-      {acc, [error("element", "sourceFiles must be a list of paths") | errors]}
+      {acc, [error("element", "sourceFiles must be a list of paths", id) | errors]}
     end
   end
 
-  defp put_option(_kind, acc, errors, "controls", value) when is_map(value) or is_list(value) do
-    {controls, errors} = cast_controls(value, errors)
+  defp put_option(_kind, acc, errors, "controls", value, id)
+       when is_map(value) or is_list(value) do
+    {controls, errors} = cast_controls(value, errors, id)
     {Map.put(acc, :controls, controls), errors}
   end
 
-  defp put_option(_kind, acc, errors, "assumptions", value) when is_list(value) do
+  defp put_option(_kind, acc, errors, "assumptions", value, id) when is_list(value) do
     {items, errors} =
       Enum.reduce(value, {[], errors}, fn item, {items, errors} ->
         case element_assumption(item) do
           {:ok, assumption} -> {[assumption | items], errors}
-          {:error, message} -> {items, [error("element", message) | errors]}
+          {:error, message} -> {items, [error("element", message, id) | errors]}
         end
       end)
 
     {Map.put(acc, :assumptions, Enum.reverse(items)), errors}
   end
 
-  defp put_option(_kind, acc, errors, "overrides", value) when is_list(value) do
+  defp put_option(_kind, acc, errors, "overrides", value, id) when is_list(value) do
     {items, errors} =
       Enum.reduce(value, {[], errors}, fn item, {items, errors} ->
         case override(item) do
           {:ok, item} -> {[item | items], errors}
-          {:error, message} -> {items, [error("element", message) | errors]}
+          {:error, message} -> {items, [error("element", message, id) | errors]}
         end
       end)
 
     {Map.put(acc, :overrides, Enum.reverse(items)), errors}
   end
 
-  defp put_option(_kind, acc, errors, "data", value) do
+  defp put_option(_kind, acc, errors, "data", value, _id) do
     {Map.put(acc, :data_ids, refs(value)), errors}
   end
 
-  defp put_option(:dataflow, acc, errors, "source", value),
+  defp put_option(:dataflow, acc, errors, "source", value, _id),
     do: {Map.put(acc, :source_id, ref(value)), errors}
 
-  defp put_option(:dataflow, acc, errors, "sink", value),
+  defp put_option(:dataflow, acc, errors, "sink", value, _id),
     do: {Map.put(acc, :sink_id, ref(value)), errors}
 
-  defp put_option(:dataflow, acc, errors, "responseTo", nil), do: {acc, errors}
+  defp put_option(:dataflow, acc, errors, "responseTo", nil, _id), do: {acc, errors}
 
-  defp put_option(:dataflow, acc, errors, "responseTo", value) do
+  defp put_option(:dataflow, acc, errors, "responseTo", value, _id) do
     {Map.put(acc, :response_to_id, ref(value)), errors}
   end
 
-  defp put_option(:dataflow, acc, errors, "response", nil), do: {acc, errors}
+  defp put_option(:dataflow, acc, errors, "response", nil, _id), do: {acc, errors}
 
-  defp put_option(:dataflow, acc, errors, "response", value) do
+  defp put_option(:dataflow, acc, errors, "response", value, _id) do
     {Map.put(acc, :response_id, ref(value)), errors}
   end
 
-  defp put_option(:dataflow, acc, errors, "isResponse", value) when is_boolean(value) do
+  defp put_option(:dataflow, acc, errors, "isResponse", value, _id) when is_boolean(value) do
     {Map.put(acc, :is_response, value), errors}
   end
 
-  defp put_option(:dataflow, acc, errors, "order", value) when is_integer(value) do
+  defp put_option(:dataflow, acc, errors, "order", value, _id) when is_integer(value) do
     {Map.put(acc, :order, value), errors}
   end
 
-  defp put_option(kind, acc, errors, name, value) do
+  defp put_option(kind, acc, errors, name, value, id) do
     cond do
       Map.has_key?(Schema.defaults(kind), name) ->
         case cast_field(kind, name, value) do
@@ -181,7 +182,7 @@ defmodule MAL.ThreatModel.Cast do
             {Map.update(acc, :attrs, %{name => cast}, &Map.put(&1, name, cast)), errors}
 
           {:error, message} ->
-            {acc, [error("element", message) | errors]}
+            {acc, [error("element", message, id) | errors]}
         end
 
       Schema.control?(name) ->
@@ -190,60 +191,61 @@ defmodule MAL.ThreatModel.Cast do
             {Map.update(acc, :controls, %{name => cast}, &Map.put(&1, name, cast)), errors}
 
           {:error, message} ->
-            {acc, [error("element", message) | errors]}
+            {acc, [error("element", message, id) | errors]}
         end
 
       true ->
-        {acc, [error("element", "unknown field #{name} on #{Schema.class_name(kind)}") | errors]}
+        message = "unknown field #{name} on #{Schema.class_name(kind)}"
+        {acc, [error("element", message, id) | errors]}
     end
   end
 
   @doc false
-  @spec data_options(map() | keyword()) :: {map(), [Error.t()]}
-  def data_options(input) do
+  @spec data_options(map() | keyword(), integer() | nil) :: {map(), [Error.t()]}
+  def data_options(input, id \\ nil) do
     pairs = if is_list(input), do: input, else: Map.to_list(input)
 
     Enum.reduce(pairs, {%{}, []}, fn {key, value}, {acc, errors} ->
-      put_data(Schema.canonical_key(key), value, acc, errors)
+      put_data(Schema.canonical_key(key), value, acc, errors, id)
     end)
   end
 
-  defp put_data("name", _value, acc, errors), do: {acc, errors}
+  defp put_data("name", _value, acc, errors, _id), do: {acc, errors}
 
-  defp put_data("lifetime", value, acc, errors),
-    do: cast_data_enum(acc, errors, :lifetime, "Lifetime", value)
+  defp put_data("lifetime", value, acc, errors, id),
+    do: cast_data_enum(acc, errors, :lifetime, "Lifetime", value, id)
 
-  defp put_data("classification", value, acc, errors) do
-    cast_data_enum(acc, errors, :classification, "Classification", value)
+  defp put_data("classification", value, acc, errors, id) do
+    cast_data_enum(acc, errors, :classification, "Classification", value, id)
   end
 
-  defp put_data("credentialsLife", value, acc, errors) do
-    cast_data_enum(acc, errors, :credentials_life, "Lifetime", value)
+  defp put_data("credentialsLife", value, acc, errors, id) do
+    cast_data_enum(acc, errors, :credentials_life, "Lifetime", value, id)
   end
 
-  defp put_data(name, value, acc, errors)
+  defp put_data(name, value, acc, errors, _id)
        when name in ~w(description format) and is_binary(value) do
     {Map.put(acc, field_name(name), value), errors}
   end
 
-  defp put_data(name, value, acc, errors)
+  defp put_data(name, value, acc, errors, _id)
        when name in ~w(isPII isCredentials isStored isDestEncryptedAtRest isSourceEncryptedAtRest) and
               is_boolean(value) do
     {Map.put(acc, field_name(name), value), errors}
   end
 
-  defp put_data(name, _value, acc, errors) do
+  defp put_data(name, _value, acc, errors, id) do
     if Schema.data_field?(name) do
-      {acc, [error("data", "invalid value for #{name}") | errors]}
+      {acc, [error("data", "invalid value for #{name}", id) | errors]}
     else
-      {acc, [error("data", "unknown field #{name} on Data") | errors]}
+      {acc, [error("data", "unknown field #{name} on Data", id) | errors]}
     end
   end
 
-  defp cast_data_enum(acc, errors, field, enum, value) do
+  defp cast_data_enum(acc, errors, field, enum, value, id) do
     case Schema.cast_enum(enum, value) do
       {:ok, cast} -> {Map.put(acc, field, cast), errors}
-      :error -> {acc, [error("data", "unknown #{enum} value #{inspect(value)}") | errors]}
+      :error -> {acc, [error("data", "unknown #{enum} value #{inspect(value)}", id) | errors]}
     end
   end
 
@@ -255,26 +257,26 @@ defmodule MAL.ThreatModel.Cast do
   defp field_name("isDestEncryptedAtRest"), do: :is_dest_encrypted_at_rest
   defp field_name("isSourceEncryptedAtRest"), do: :is_source_encrypted_at_rest
 
-  defp cast_controls(value, errors) do
+  defp cast_controls(value, errors, id) do
     pairs = if is_list(value), do: value, else: Map.to_list(value)
 
     Enum.reduce(pairs, {%{}, errors}, fn {key, item}, {acc, errors} ->
-      put_control(Schema.canonical_key(key), item, acc, errors)
+      put_control(Schema.canonical_key(key), item, acc, errors, id)
     end)
   end
 
-  defp put_control(name, item, acc, errors) do
+  defp put_control(name, item, acc, errors, id) do
     if Schema.control?(name) do
-      store_control(name, item, acc, errors)
+      store_control(name, item, acc, errors, id)
     else
-      {acc, [error("element", "unknown control #{name}") | errors]}
+      {acc, [error("element", "unknown control #{name}", id) | errors]}
     end
   end
 
-  defp store_control(name, item, acc, errors) do
+  defp store_control(name, item, acc, errors, id) do
     case cast_control(name, item) do
       {:ok, cast} -> {Map.put(acc, name, cast), errors}
-      {:error, message} -> {acc, [error("element", message) | errors]}
+      {:error, message} -> {acc, [error("element", message, id) | errors]}
     end
   end
 
@@ -309,6 +311,7 @@ defmodule MAL.ThreatModel.Cast do
   defp cast_default(_default, name, _value), do: {:error, "invalid value for #{name}"}
 
   defp ref(id) when is_integer(id), do: id
+  defp ref({:id, id}) when is_integer(id), do: id
   defp ref({:ref, name}), do: {:ref, name}
   defp ref(name) when is_binary(name), do: {:ref, name}
 
@@ -319,5 +322,7 @@ defmodule MAL.ThreatModel.Cast do
     Map.new(map, fn {key, value} -> {to_string(key), value} end)
   end
 
-  defp error(construct, message), do: %Error{construct: construct, message: message}
+  defp error(construct, message, id) do
+    %Error{construct: construct, message: message, element_id: id}
+  end
 end

@@ -22,9 +22,10 @@ defmodule Mix.Tasks.Mal.Threat.Dfd do
     color = Keyword.get(opts, :colormap, model.colormap)
     model = colored(model, color, opts)
 
-    model
-    |> MAL.ThreatModel.to_dfd_mermaid(colormap: color, levels: CLI.levels(opts))
-    |> IO.puts()
+    case MAL.ThreatModel.to_dfd_mermaid(model, colormap: color, levels: CLI.levels(opts)) do
+      {:ok, diagram} -> IO.binwrite(:stdio, diagram)
+      {:error, errors} -> Mix.raise(Enum.map_join(errors, "\n", & &1.message))
+    end
   end
 
   defp colored(model, false, _opts), do: model

@@ -50,6 +50,58 @@ defmodule MAL.AttackGraphTest do
     assert unseeded.reached == MapSet.new()
   end
 
+  test "defense defaults follow the step text, and an instance value overrides it" do
+    enabled =
+      language([
+        MAL.Language.attack_step("lock", :defense, [MAL.Language.reach("open")], ttc: "Enabled"),
+        step("open", :or, [])
+      ])
+
+    disabled =
+      language([
+        MAL.Language.attack_step("lock", :defense, [MAL.Language.reach("open")], ttc: "Disabled"),
+        step("open", :or, [])
+      ])
+
+    plain = language([step("lock", :defense, ["open"]), step("open", :or, [])])
+
+    assert reached_names(graph(enabled, [1], [], %{})) == MapSet.new()
+
+    assert reached_names(graph(enabled, [1], [], %{"lock" => 0.0})) ==
+             MapSet.new(["lock", "open"])
+
+    assert reached_names(graph(enabled, [1], [], %{"lock" => 0.5})) == MapSet.new()
+    assert reached_names(graph(disabled, [1], [], %{})) == MapSet.new(["lock", "open"])
+    assert reached_names(graph(plain, [1], [], %{})) == MapSet.new(["lock", "open"])
+
+    bernoulli =
+      language([
+        MAL.Language.attack_step("lock", :defense, [], ttc: "Bernoulli(0.5)"),
+        step("open", :or, [])
+      ])
+
+    model =
+      MAL.Model.new(
+        [MAL.Model.asset(1, "host", "Machine")],
+        [],
+        MAL.Model.metadata("demo", "1.0.0", "Demo")
+      )
+
+    assert {:error, [error]} = MAL.Model.validate(model, bernoulli)
+    assert error.construct == "defense"
+    assert error.message =~ "Bernoulli"
+
+    out =
+      MAL.Model.new(
+        [MAL.Model.asset(1, "host", "Machine", defenses: %{"lock" => 2.0})],
+        [],
+        MAL.Model.metadata("demo", "1.0.0", "Demo")
+      )
+
+    assert {:error, [error]} = MAL.Model.validate(out, plain)
+    assert error.message =~ "0.0 and 1.0"
+  end
+
   test "a defense that is on blocks its consequence, and one that is off does not" do
     language = language([step("lock", :defense, ["open"]), step("open", :or, [])])
 
@@ -260,8 +312,6 @@ defmodule MAL.AttackGraphTest do
       assert MapSet.new(Map.values(parents)) ==
                MapSet.new(Enum.map(group.members, &label(by_id[&1])))
     end)
-
-    assert MapSet.size(graph.reached) == 68
 
     Enum.each(model.attackers, fn attacker ->
       Enum.each(attacker.entry_points, fn point ->
