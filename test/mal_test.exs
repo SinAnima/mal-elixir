@@ -1,8 +1,8 @@
 defmodule MALTest do
   use ExUnit.Case, async: true
 
-  test "the application version is 0.2.0" do
-    assert Application.spec(:mal, :vsn) == ~c"0.2.0"
+  test "the application version is 0.3.0" do
+    assert Application.spec(:mal, :vsn) == ~c"0.3.0"
   end
 
   test "exampleLang oracle matches the recorded compiler hashes" do

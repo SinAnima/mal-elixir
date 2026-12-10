@@ -18,7 +18,7 @@ Given a language and a model, an attack graph is the set of concrete attack step
 
 ## Later stages
 
-Navigator diagrams and pytm findings are not part of 0.2.0. Notes on those sources are in `docs/inventory/`. Time-to-compromise text is stored and not sampled.
+Navigator diagrams are not part of this release. Version 0.3.0 evaluates pytm findings separately from the attack graph. That split is [Architectural findings](architectural-findings.md). Time-to-compromise text is stored and not sampled.
 
 ## What 0.2.0 contains
 

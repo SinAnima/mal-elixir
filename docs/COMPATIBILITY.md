@@ -1,6 +1,6 @@
 # Compatibility
 
-Version 0.2.0 parses and validates the subset below, loads an instance model, and builds the logical attack graph. `verified` means a test loads the feature and, where a compiler or attack-graph projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`.
+Version 0.3.0 parses and validates the subset below, loads an instance model, builds the logical attack graph, and evaluates a pytm v1.4.1 architecture. Findings are not attack-graph nodes. `verified` means a test loads the feature and, where a compiler or attack-graph projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`.
 
 exampleLang loads, including `# encrypted` and the time-to-compromise text on `crack`. That text is stored and not sampled. The derived file `test/fixtures/derived/example_subset.mal` remains the Stage 01 overlap check against the compiler steps that do not depend on those two constructs.
 
@@ -52,6 +52,17 @@ Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay 
 | Instance YAML and JSON | `simple_example_model.yml` | verified. `the simple example model matches coreLang` |
 | Attack graph | the fresh mal-toolbox graph | verified. 545 nodes and 783 edges |
 
+## Stage 03
+
+Pin: OWASP/pytm `v1.4.1` at `5c0ecddb0c17686f9efc8dd1fa4211e4461fe2fe`. The catalog row is one row for every rule that translates and matches the oracle, not one row per SID. AC22 is translated, marked deprecated, and skipped during evaluation.
+
+| Feature | Upstream reference | Local test | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| v1.4.1 catalog, 113 active rules | `pytm/threatlib/threats.json`; `TM.check` then `TM.resolve` | `each catalog rule matches one accepted target and one rejected target` | verified | `test/fixtures/upstream/pytm/oracle.json`. Each active SID has an accepted target and a rejected target |
+| Example system `tm.py` | `tm.py` through `TM.check` and `TM.resolve` | `tm.py findings match pytm check and resolve` | verified | 139 findings in the same oracle. Flow protocol is replaced from the endpoint, matching `_safeset` |
+| AC22 | `threats.json` `DEPRECATED` | `DS05 has no likelihood and AC22 is deprecated` | verified | Translated and stored. Evaluation skips it. pytm does not load it |
+| Boundaries, flows, assumptions, overrides, JSON, Mermaid, staleness | `test_boundary_cycles.py`, `test_flows_helpers.py`, `test_pytmfunc.py`, `test_report_util.py`, `test_report_encoding.py`, `test_stale_paths.py`, `tests/input.json` | `test/mal/threat_model_test.exs` | verified | Semantic results. DOT and PlantUML bytes are not compared |
+
 ## Deferred
 
 | Feature | Where it actually appears | Status |
@@ -59,6 +70,16 @@ Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay 
 | DynaMAL `action` / `effect`, `A>`, `R>`, `+A>`, `+R>` | `tests/testdata/actions_effects_lang.mal`, `tests/testdata/dynamal_test_langs/` | unsupported. Constructs `action`, `effect`, `causal`. `deferred constructs are reported with file, line, and name` |
 | Detectors | `tests/testdata/detector_lang.mal` | unsupported. Construct `detector` |
 | `.mar` archives | mal-toolbox CLI still accepts `.mar` | unsupported. This library does not read them |
+
+## Deviations from pytm 1.4.1
+
+These are deliberate. The tests lock the Elixir behavior.
+
+- A source path outside the model directory is construct `"stale"`. pytm joins the path and reads it. A missing file is a warning and is skipped. Both directions are reported when the age is at least the requested number of days.
+- The same JSON name resolves to the first declaration. pytm's loader keeps the last. Two boundaries with the same name are still different objects.
+- JSON `lifetime` is its own data field. It is not `credentialsLife`.
+- An unknown field or control is an error. pytm allows extra attributes.
+- Diagrams are Mermaid flowcharts and sequence diagrams. pytm writes Graphviz DOT and PlantUML.
 
 ## Deviations from mal-toolbox 2.11.0
 

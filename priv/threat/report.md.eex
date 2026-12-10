@@ -1,0 +1,56 @@
+<% # Adapted from pytm docs/basic_template.md (MIT, CAPEC). The call/repeat/if formatter is EEx. %>
+# <%= @model.name %>
+
+<%= @model.description %>
+
+## Assumptions
+
+<%= for assumption <- @model.assumptions do %>
+| <%= escape(assumption.name) %> |
+<% end %>
+
+## Dataflows
+
+| Name | From | To | Data | Protocol | Port |
+| --- | --- | --- | --- | --- | --- |
+<%= for flow <- flows(@model) do %>
+| <%= escape(flow.name) %> | <%= escape(name_of(@model, flow.source_id)) %> | <%= escape(name_of(@model, flow.sink_id)) %> | <%= escape(data_names(@model, flow)) %> | <%= escape(attr(flow, "protocol")) %> | <%= attr(flow, "dstPort") %> |
+<% end %>
+
+## Data dictionary
+
+| Name | Description | Classification |
+| --- | --- | --- |
+<%= for data <- @model.data do %>
+| <%= escape(data.name) %> | <%= escape(data.description) %> | <%= member(data.classification) %> |
+<% end %>
+
+## Potential threats
+
+<%= for finding <- @findings do %>
+<details>
+  <summary><%= escape(finding.threat_id) %> — <%= escape(finding.description) %></summary>
+  <h6>Targeted Element</h6>
+  <p><%= escape(finding.target) %></p>
+  <h6>Severity</h6>
+  <p><%= escape(finding.severity) %></p>
+  <h6>Example Instances</h6>
+  <p><%= escape(finding.example) %></p>
+  <h6>Mitigations</h6>
+  <p><%= escape(finding.mitigations) %></p>
+  <h6>References</h6>
+  <p><%= escape(finding.references) %></p>
+</details>
+<% end %>
+
+## Excluded findings
+
+<%= for finding <- @excluded do %>
+- <%= escape(finding.threat_id) %> on <%= escape(finding.target) %> (<%= escape(finding.assumption && finding.assumption.name) %>)
+<% end %>
+
+## Incomplete
+
+<%= for item <- @incomplete do %>
+- <%= escape(item.sid) %>: <%= escape(item.message) %>
+<% end %>
