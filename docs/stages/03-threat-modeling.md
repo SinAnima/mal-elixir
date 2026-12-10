@@ -33,7 +33,7 @@ The script loads `tm.py` and the `Testpytm` per-SID setups, then runs each fixtu
 
 ## Verification
 
-`mix ci` on 2026-12-10 passed: compile with warnings as errors, format, Credo strict, Doctor, 271 tests (155 doctests and 116 tests), coverage 90.27%, and docs with warnings as errors. One benchmark test is excluded from that run.
+`mix ci` on 2026-12-10 passed: compile with warnings as errors, format, Credo strict, Doctor, 280 tests (155 doctests and 125 tests), coverage 94.63%, and docs with warnings as errors. One benchmark test is excluded from that run. The coverage gate is 94%.
 
 `mix hex.build` includes `lib`, `lib/mix`, `priv/threat/report.md.eex`, `docs/articles`, `docs/guides` (`language.md`, `models.md`, `attack-graphs.md`, `threat-models.md`, `reference-tooling.md`), `docs/examples` (`declaring-a-language.livemd`, `threat-model.livemd`), `docs/COMPATIBILITY.md`, `docs/UPSTREAM.md`, `README.md`, `CHANGELOG.md`, `LICENSE`, `NOTICE`, `mix.exs`, and `.formatter.exs`. It does not include `docs/stages` or `docs/inventory`.
 
