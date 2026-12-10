@@ -224,10 +224,10 @@ defmodule MAL.Model.Validate do
   end
 
   defp defense_errors(asset, language) do
-    Enum.flat_map(asset.defenses, fn {name, _value} ->
+    Enum.flat_map(asset.defenses, fn {name, value} ->
       case find_step(language, asset.type, name) do
-        {:ok, %{kind: :defense}} ->
-          []
+        {:ok, %{kind: :defense} = step} ->
+          range_error(asset, name, value) ++ ttc_form(asset, name, step.ttc)
 
         {:ok, _step} ->
           [
@@ -247,7 +247,53 @@ defmodule MAL.Model.Validate do
             )
           ]
       end
-    end)
+    end) ++ ttc_errors(asset, language, asset.type, %{})
+  end
+
+  defp range_error(_asset, _name, value) when is_number(value) and value >= 0.0 and value <= 1.0,
+    do: []
+
+  defp range_error(asset, name, value) do
+    [
+      error(
+        "defense",
+        "Asset #{asset.id} defense '#{name}' must be between 0.0 and 1.0, got #{inspect(value)}.",
+        asset.id,
+        name
+      )
+    ]
+  end
+
+  defp ttc_form(_asset, _name, ttc) when ttc in [nil, "Enabled", "Disabled"], do: []
+
+  defp ttc_form(asset, name, ttc) do
+    [
+      error(
+        "defense",
+        "Asset #{asset.id} defense '#{name}' has unsupported time-to-compromise #{inspect(ttc)}.",
+        asset.id,
+        name
+      )
+    ]
+  end
+
+  defp ttc_errors(_asset, _language, nil, _seen), do: []
+  defp ttc_errors(_asset, _language, type, seen) when is_map_key(seen, type), do: []
+
+  defp ttc_errors(asset, language, type, seen) do
+    case Language.fetch_asset(language, type) do
+      {:ok, spec} ->
+        own =
+          Enum.flat_map(spec.steps, fn
+            %{kind: :defense, name: name, ttc: ttc} -> ttc_form(asset, name, ttc)
+            _step -> []
+          end)
+
+        own ++ ttc_errors(asset, language, spec.parent, Map.put(seen, type, true))
+
+      :error ->
+        []
+    end
   end
 
   defp attacker_errors(attacker, by_id, language) do
@@ -353,8 +399,9 @@ defmodule MAL.Model.Validate do
     |> Enum.frequencies_by(& &1.id)
     |> Enum.flat_map(fn
       {_id, 1} -> []
-      {id, _count} -> [error("asset", "Duplicate #{label} id #{id}.", id)]
+      {id, _count} -> [error(label, "Duplicate #{label} id #{id}.", id)]
     end)
+    |> Enum.sort_by(& &1.asset_id)
   end
 
   defp error(construct, message, asset_id, step \\ nil) do

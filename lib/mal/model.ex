@@ -208,10 +208,13 @@ defmodule MAL.Model do
       "demo"
 
   """
-  @spec load(String.t()) :: {:ok, t()} | {:error, [Error.t()]}
-  def load(path) when is_binary(path) do
-    with {:ok, source} <- read(path),
-         {:ok, doc} <- decode_path(path, source) do
+  @spec load(String.t(), keyword()) :: {:ok, t()} | {:error, [Error.t()]}
+  def load(path, opts \\ []) when is_binary(path) and is_list(opts) do
+    max_bytes = Keyword.get(opts, :max_bytes, 10_485_760)
+
+    with :ok <- within_bytes(path, max_bytes),
+         {:ok, source} <- read(path),
+         {:ok, doc} <- decode_path(path, source, opts) do
       assemble(doc)
     end
   end
@@ -239,10 +242,15 @@ defmodule MAL.Model do
       iex> model.metadata.lang_version
       "1.0.0"
 
+      iex> {:error, [error]} = MAL.Model.load_string("a: [1, 2\\n", :yaml)
+      iex> error.construct
+      "syntax"
+
   """
-  @spec load_string(String.t(), :yaml | :json) :: {:ok, t()} | {:error, [Error.t()]}
-  def load_string(source, format) when is_binary(source) and format in [:yaml, :json] do
-    with {:ok, doc} <- decode_format(source, format) do
+  @spec load_string(String.t(), :yaml | :json, keyword()) :: {:ok, t()} | {:error, [Error.t()]}
+  def load_string(source, format, opts \\ [])
+      when is_binary(source) and format in [:yaml, :json] and is_list(opts) do
+    with {:ok, doc} <- decode_format(source, format, opts) do
       assemble(doc)
     end
   end
@@ -388,6 +396,8 @@ defmodule MAL.Model do
     case Validate.validate(model, language) do
       {:ok, model} ->
         quote do
+          require unquote(language_mod)
+
           @doc "Returns the instance model declared in this module."
           @spec model() :: MAL.Model.t()
           unquote(model_fun(Macro.escape(model)))
@@ -454,16 +464,30 @@ defmodule MAL.Model do
     end
   end
 
-  defp decode_path(path, source) do
+  defp decode_path(path, source, opts) do
     case Path.extname(path) do
       ".json" -> Decode.json(source)
-      ext when ext in [".yml", ".yaml"] -> Decode.yaml(source)
+      ext when ext in [".yml", ".yaml"] -> Decode.yaml(source, opts)
       ext -> {:error, [syntax("syntax", "unsupported model extension #{ext}")]}
     end
   end
 
-  defp decode_format(source, :yaml), do: Decode.yaml(source)
-  defp decode_format(source, :json), do: Decode.json(source)
+  defp decode_format(source, :yaml, opts), do: Decode.yaml(source, opts)
+  defp decode_format(source, :json, _opts), do: Decode.json(source)
+
+  defp within_bytes(path, max_bytes) do
+    case File.stat(path) do
+      {:ok, %{size: size}} when size > max_bytes ->
+        {:error,
+         [syntax("limit", "source #{path} is #{size} bytes, above the #{max_bytes} byte limit")]}
+
+      {:ok, _stat} ->
+        :ok
+
+      {:error, reason} ->
+        {:error, [syntax("file", "could not read #{path}: #{:file.format_error(reason)}")]}
+    end
+  end
 
   defp syntax(construct, message), do: %Error{construct: construct, message: message}
 end

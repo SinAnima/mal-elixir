@@ -51,7 +51,7 @@ defmodule MAL.ThreatModelTest do
       |> ThreatModel.flow("Sync", "Client", "API")
       |> ThreatModel.reply("Sync", name: "Sync Response", protocol: "HTTPS", note: "Cached")
 
-    reply = List.last(model.nodes)
+    reply = hd(model.nodes)
     request = Enum.find(model.nodes, &(&1.name == "Sync"))
     assert reply.name == "Sync Response"
     assert reply.attrs["protocol"] == "HTTPS"
@@ -172,7 +172,11 @@ defmodule MAL.ThreatModelTest do
   test "a missing flow end is a flow error and an unknown field is not dropped" do
     model = ThreatModel.new(name: "demo") |> ThreatModel.flow("Broken", "Missing", "Also")
     assert {:error, errors} = ThreatModel.validate(model)
-    assert Enum.any?(errors, &(&1.construct == "flow"))
+
+    assert Enum.map(errors, &{&1.construct, &1.message}) == [
+             {"flow", "missing flow Missing"},
+             {"flow", "missing flow Also"}
+           ]
 
     model = ThreatModel.new(name: "demo") |> ThreatModel.server("Web", not_a_field: true)
     assert {:error, [error]} = ThreatModel.validate(model)
@@ -293,7 +297,7 @@ defmodule MAL.ThreatModelTest do
     assert response.response_to_id == request.id
     assert request.response_id == response.id
 
-    diagram = ThreatModel.to_dfd_mermaid(model, levels: [1])
+    {:ok, diagram} = ThreatModel.to_dfd_mermaid(model, levels: [1])
     assert diagram =~ "User"
     refute diagram =~ "Web"
   end
@@ -306,8 +310,8 @@ defmodule MAL.ThreatModelTest do
 
     rules = [rule("S", [:server], "True", "High")]
     {:ok, analysis} = Threat.evaluate(model, rules)
-    diagram = ThreatModel.to_dfd_mermaid(analysis.model, colormap: true)
-    assert diagram =~ "Client &gt; API"
+    {:ok, diagram} = ThreatModel.to_dfd_mermaid(analysis.model, colormap: true)
+    assert diagram =~ "Client #gt; API"
     assert diagram =~ ":::high"
     assert diagram =~ "classDef high"
   end
@@ -322,7 +326,7 @@ defmodule MAL.ThreatModelTest do
       |> ThreatModel.flow("Response", "Web", "User", is_response: true)
 
     {:ok, model} = ThreatModel.prepare(model)
-    diagram = ThreatModel.to_sequence_mermaid(model)
+    {:ok, diagram} = ThreatModel.to_sequence_mermaid(model)
     assert diagram =~ "actor n"
     refute diagram =~ "Unused"
     assert diagram =~ "->>"

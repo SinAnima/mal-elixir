@@ -21,15 +21,18 @@ defmodule MAL.ThreatModel.Build do
         end
       end)
 
+    {flags, errors} = flags(opts, errors)
+    {duplicates, errors} = duplicates(Map.get(opts, :on_duplicates, :no_action), errors)
+
     model = %{
       __struct__: MAL.ThreatModel,
       name: Map.get(opts, :name),
       description: Map.get(opts, :description, ""),
-      is_ordered: Map.get(opts, :is_ordered, false) || Map.get(opts, :ordered, false),
-      merge_responses: Map.get(opts, :merge_responses, false),
-      ignore_unused: Map.get(opts, :ignore_unused, false),
-      on_duplicates: duplicates(Map.get(opts, :on_duplicates, :no_action)),
-      colormap: Map.get(opts, :colormap, false),
+      is_ordered: flags.is_ordered,
+      merge_responses: flags.merge_responses,
+      ignore_unused: flags.ignore_unused,
+      on_duplicates: duplicates,
+      colormap: flags.colormap,
       assumptions: Enum.reverse(assumptions),
       nodes: [],
       data: [],
@@ -39,7 +42,10 @@ defmodule MAL.ThreatModel.Build do
       active_ids: nil,
       prepared: false,
       index: %{},
-      data_index: %{}
+      data_index: %{},
+      reversed: false,
+      stale: false,
+      name_resolution: Map.get(opts, :name_resolution, :strict)
     }
 
     if is_binary(model.name),
@@ -50,8 +56,9 @@ defmodule MAL.ThreatModel.Build do
   @doc false
   @spec add(map(), atom(), String.t(), keyword() | map()) :: map()
   def add(model, kind, name, opts) when is_binary(name) do
-    {fields, errors} = Cast.apply_options(kind, opts, [])
+    model = Store.touch(model)
     {id, model} = take_id(model)
+    {fields, errors} = Cast.apply_options(kind, opts, [], id)
     levels = Map.get(fields, :levels)
 
     node = %Element{
@@ -75,17 +82,20 @@ defmodule MAL.ThreatModel.Build do
       order: Map.get(fields, :order, -1)
     }
 
-    model
-    |> Map.update!(:nodes, &(&1 ++ [node]))
-    |> Map.update!(:errors, &(errors ++ &1))
-    |> Store.reindex()
+    %{
+      model
+      | nodes: [node | model.nodes],
+        index: Map.put(model.index, id, node),
+        errors: errors ++ model.errors
+    }
   end
 
   @doc false
   @spec add_data(map(), String.t(), keyword() | map()) :: map()
   def add_data(model, name, opts) when is_binary(name) do
-    {fields, errors} = Cast.data_options(opts)
+    model = Store.touch(model)
     {id, model} = take_id(model)
+    {fields, errors} = Cast.data_options(opts, id)
 
     data = %Data{
       id: id,
@@ -102,10 +112,12 @@ defmodule MAL.ThreatModel.Build do
       lifetime: Map.get(fields, :lifetime)
     }
 
-    model
-    |> Map.update!(:data, &(&1 ++ [data]))
-    |> Map.update!(:errors, &(errors ++ &1))
-    |> Store.reindex()
+    %{
+      model
+      | data: [data | model.data],
+        data_index: Map.put(model.data_index, id, data),
+        errors: errors ++ model.errors
+    }
   end
 
   @doc false
@@ -121,7 +133,7 @@ defmodule MAL.ThreatModel.Build do
         [source: source, sink: sink] ++ Keyword.drop(opts, [:reply_name])
       )
 
-    request = List.last(model.nodes)
+    request = hd(model.nodes)
 
     model =
       add(model, :dataflow, reply_name,
@@ -131,9 +143,9 @@ defmodule MAL.ThreatModel.Build do
         is_response: true
       )
 
-    reply = List.last(model.nodes)
+    reply = hd(model.nodes)
     request = %{request | response_id: reply.id}
-    Store.put_node(model, request)
+    model |> Store.put_node(request) |> Store.refresh()
   end
 
   @doc false
@@ -156,20 +168,21 @@ defmodule MAL.ThreatModel.Build do
             [source: source, sink: sink, response_to: request.id, is_response: true] ++ opts
           )
 
-        reply = List.last(model.nodes)
-        Store.put_node(model, %{request | response_id: reply.id})
+        reply = hd(model.nodes)
+        model |> Store.put_node(%{request | response_id: reply.id}) |> Store.refresh()
     end
   end
 
   @doc false
   @spec validate(map()) :: {:ok, map()} | {:error, [Error.t()]}
   def validate(model) do
-    model = resolve(model)
+    model = model |> Store.ordered() |> resolve()
 
     errors =
       model.errors
       |> Kernel.++(missing_name(model))
       |> Kernel.++(missing_ends(model))
+      |> Kernel.++(kind_errors(model))
       |> Enum.reverse()
       |> Enum.uniq_by(&{&1.construct, &1.message, &1.element_id, &1.sid})
 
@@ -181,48 +194,94 @@ defmodule MAL.ThreatModel.Build do
   end
 
   defp resolve(model) do
-    nodes = first_index(model.nodes)
-    data = first_index(model.data)
+    nodes = name_index(model.nodes)
+    data = name_index(model.data)
 
     {nodes, errors} =
       Enum.map_reduce(model.nodes, model.errors, fn node, errors ->
-        {node, errors} = resolve_ref(node, :in_boundary, nodes, errors, "boundary")
-        {node, errors} = resolve_ref(node, :source_id, nodes, errors, "flow")
-        {node, errors} = resolve_ref(node, :sink_id, nodes, errors, "flow")
-        {node, errors} = resolve_ref(node, :response_to_id, nodes, errors, "flow")
-        {node, errors} = resolve_ref(node, :response_id, nodes, errors, "flow")
-        {ids, errors} = resolve_list(node.data_ids, data, errors, "data")
+        {node, errors} =
+          resolve_ref(node, :in_boundary, nodes, errors, "boundary", model.name_resolution)
+
+        {node, errors} =
+          resolve_ref(node, :source_id, nodes, errors, "flow", model.name_resolution)
+
+        {node, errors} =
+          resolve_ref(node, :sink_id, nodes, errors, "flow", model.name_resolution)
+
+        {node, errors} =
+          resolve_ref(node, :response_to_id, nodes, errors, "flow", model.name_resolution)
+
+        {node, errors} =
+          resolve_ref(node, :response_id, nodes, errors, "flow", model.name_resolution)
+
+        {ids, errors} = resolve_list(node, node.data_ids, data, errors, model.name_resolution)
         {%{node | data_ids: ids}, errors}
       end)
 
     Store.reindex(%{model | nodes: nodes, errors: errors})
   end
 
-  defp resolve_ref(node, field, index, errors, construct) do
+  defp resolve_ref(node, field, index, errors, construct, policy) do
     case Map.fetch!(node, field) do
       {:ref, name} ->
-        case Map.fetch(index, name) do
-          {:ok, id} -> {Map.put(node, field, id), errors}
-          :error -> {Map.put(node, field, nil), [missing(construct, name, node.id) | errors]}
-        end
+        bind_name(node, field, index, name, errors, construct, policy)
 
       _other ->
         {node, errors}
     end
   end
 
-  defp resolve_list(ids, index, errors, construct) do
-    Enum.map_reduce(ids, errors, fn
-      {:ref, name}, errors ->
-        case Map.fetch(index, name) do
-          {:ok, id} -> {id, errors}
-          :error -> {nil, [missing(construct, name, nil) | errors]}
-        end
+  defp bind_name(node, field, index, name, errors, construct, policy) do
+    case Map.get(index, name, []) do
+      [] ->
+        {Map.put(node, field, :unresolved), [missing(construct, name, node.id) | errors]}
 
-      id, errors ->
+      [id] ->
+        {Map.put(node, field, id), errors}
+
+      ids ->
+        bind_many(node, field, name, ids, errors, construct, policy)
+    end
+  end
+
+  defp bind_many(node, field, _name, ids, errors, _construct, :last) do
+    {Map.put(node, field, List.last(ids)), errors}
+  end
+
+  defp bind_many(node, field, name, ids, errors, construct, :strict) do
+    listed = Enum.join(ids, " and ")
+    message = "name #{name} is used by ids #{listed}"
+    {Map.put(node, field, :unresolved), [error(construct, message, node.id) | errors]}
+  end
+
+  defp resolve_list(node, ids, index, errors, policy) do
+    {ids, errors} =
+      Enum.map_reduce(ids, errors, fn
+        {:ref, name}, errors ->
+          bind_data(node, index, name, errors, policy)
+
+        id, errors ->
+          {id, errors}
+      end)
+
+    {Enum.reject(ids, &is_nil/1), errors}
+  end
+
+  defp bind_data(node, index, name, errors, policy) do
+    case Map.get(index, name, []) do
+      [] ->
+        {nil, [missing("data", name, node.id) | errors]}
+
+      [id] ->
         {id, errors}
-    end)
-    |> then(fn {ids, errors} -> {Enum.reject(ids, &is_nil/1), errors} end)
+
+      ids when policy == :last ->
+        {List.last(ids), errors}
+
+      ids ->
+        listed = Enum.join(ids, " and ")
+        {nil, [error("data", "name #{name} is used by ids #{listed}", node.id) | errors]}
+    end
   end
 
   defp missing_name(model) do
@@ -245,6 +304,9 @@ defmodule MAL.ThreatModel.Build do
     end)
   end
 
+  # A name that did not resolve already has its own error.
+  defp require_end(errors, _ids, :unresolved, _label, _flow), do: errors
+
   defp require_end(errors, ids, id, label, flow) do
     if is_integer(id) and MapSet.member?(ids, id) do
       errors
@@ -258,9 +320,71 @@ defmodule MAL.ThreatModel.Build do
   defp require_optional(errors, ids, id, label, flow),
     do: require_end(errors, ids, id, label, flow)
 
-  defp first_index(items) do
+  defp kind_errors(model) do
+    by_id = Map.new(model.nodes, &{&1.id, &1})
+
+    Enum.flat_map(model.nodes, fn node ->
+      []
+      |> boundary_kind(node, by_id)
+      |> flow_kinds(node, by_id)
+    end)
+  end
+
+  defp boundary_kind(errors, %Element{in_boundary: id} = node, by_id) when is_integer(id) do
+    case Map.get(by_id, id) do
+      %Element{kind: :boundary} ->
+        errors
+
+      _other ->
+        [error("boundary", "inBoundary of #{node.name} is not a boundary", node.id) | errors]
+    end
+  end
+
+  defp boundary_kind(errors, _node, _by_id), do: errors
+
+  defp flow_kinds(errors, %Element{kind: :dataflow} = flow, by_id) do
+    errors
+    |> element_end(flow, flow.source_id, by_id, "source")
+    |> element_end(flow, flow.sink_id, by_id, "sink")
+    |> flow_end(flow, flow.response_to_id, by_id, "responseTo")
+    |> flow_end(flow, flow.response_id, by_id, "response")
+  end
+
+  defp flow_kinds(errors, _node, _by_id), do: errors
+
+  defp element_end(errors, _flow, nil, _by_id, _label), do: errors
+
+  defp element_end(errors, flow, id, by_id, label) do
+    case Map.get(by_id, id) do
+      %Element{kind: kind} when kind not in [:dataflow, :boundary] ->
+        errors
+
+      nil ->
+        errors
+
+      _other ->
+        [error("flow", "flow #{flow.name} #{label} is not an element", flow.id) | errors]
+    end
+  end
+
+  defp flow_end(errors, _flow, nil, _by_id, _label), do: errors
+
+  defp flow_end(errors, flow, id, by_id, label) do
+    case Map.get(by_id, id) do
+      %Element{kind: :dataflow} ->
+        errors
+
+      nil ->
+        errors
+
+      _other ->
+        [error("flow", "flow #{flow.name} #{label} is not a flow", flow.id) | errors]
+    end
+  end
+
+  defp name_index(items) do
     Enum.reduce(items, %{}, fn item, acc ->
-      Map.put_new(acc, item.name, item.id)
+      Map.update(acc, item.name, [item.id], &(&1 ++ [item.id]))
     end)
   end
 
@@ -279,13 +403,49 @@ defmodule MAL.ThreatModel.Build do
 
   defp take_id(model), do: {model.next_id, %{model | next_id: model.next_id + 1}}
 
-  defp duplicates(:ignore), do: :ignore
-  defp duplicates(:restrict), do: :restrict
-  defp duplicates(:no_action), do: :no_action
-  defp duplicates("IGNORE"), do: :ignore
-  defp duplicates("RESTRICT"), do: :restrict
-  defp duplicates("NO_ACTION"), do: :no_action
-  defp duplicates(other), do: other
+  defp duplicates(:ignore, errors), do: {:ignore, errors}
+  defp duplicates(:restrict, errors), do: {:restrict, errors}
+  defp duplicates(:no_action, errors), do: {:no_action, errors}
+  defp duplicates("IGNORE", errors), do: {:ignore, errors}
+  defp duplicates("RESTRICT", errors), do: {:restrict, errors}
+  defp duplicates("NO_ACTION", errors), do: {:no_action, errors}
+
+  defp duplicates(other, errors) do
+    {:no_action, [error("element", "unknown onDuplicates value #{inspect(other)}") | errors]}
+  end
+
+  defp flags(opts, errors) do
+    {is_ordered, errors} = boolean(opts, :is_ordered, false, errors)
+    {ordered, errors} = boolean_alias(opts, :ordered, false, errors)
+    {merge, errors} = boolean(opts, :merge_responses, false, errors)
+    {ignore, errors} = boolean(opts, :ignore_unused, false, errors)
+    {color, errors} = boolean(opts, :colormap, false, errors)
+
+    {%{
+       is_ordered: is_ordered or ordered,
+       merge_responses: merge,
+       ignore_unused: ignore,
+       colormap: color
+     }, errors}
+  end
+
+  defp boolean(opts, key, default, errors) do
+    case Map.get(opts, key, default) do
+      value when is_boolean(value) ->
+        {value, errors}
+
+      other ->
+        {default, [error("element", "#{key} must be a boolean, got #{inspect(other)}") | errors]}
+    end
+  end
+
+  defp boolean_alias(opts, key, current, errors) do
+    if Map.has_key?(opts, key) do
+      boolean(opts, key, current, errors)
+    else
+      {current, errors}
+    end
+  end
 
   defp missing(construct, name, id) do
     %Error{construct: construct, message: "missing #{construct} #{name}", element_id: id}

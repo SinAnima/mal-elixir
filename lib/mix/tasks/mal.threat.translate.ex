@@ -23,7 +23,6 @@ defmodule Mix.Tasks.Mal.Threat.Translate do
     case Translate.from_file(source) do
       {:ok, rules, []} ->
         File.write!(output, Translate.dump(rules))
-        Mix.Task.rerun("format", [output])
         Mix.shell().info("wrote #{length(rules)} rules to #{output}")
 
       {:ok, _rules, rejected} ->

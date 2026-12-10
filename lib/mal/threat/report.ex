@@ -179,6 +179,31 @@ defmodule MAL.Threat.Report do
     |> String.replace(">", "&gt;")
   end
 
+  @doc false
+  @spec assumption_rows(map()) :: String.t()
+  def assumption_rows(model) do
+    Enum.map_join(model.assumptions, "\n", fn assumption ->
+      excludes = assumption.exclude |> List.wrap() |> Enum.join(", ")
+      "| #{escape(assumption.name)} | #{escape(excludes)} |"
+    end)
+  end
+
+  @doc false
+  @spec flow_rows(map()) :: String.t()
+  def flow_rows(model) do
+    Enum.map_join(flows(model), "\n", fn flow ->
+      "| #{escape(flow.name)} | #{escape(name_of(model, flow.source_id))} | #{escape(name_of(model, flow.sink_id))} | #{escape(data_names(model, flow))} | #{escape(attr(flow, "protocol"))} | #{attr(flow, "dstPort")} |"
+    end)
+  end
+
+  @doc false
+  @spec data_rows(map()) :: String.t()
+  def data_rows(model) do
+    Enum.map_join(model.data, "\n", fn data ->
+      "| #{escape(data.name)} | #{escape(data.description)} | #{member(data.classification)} |"
+    end)
+  end
+
   defp flows(model), do: Enum.filter(model.nodes, &(&1.kind == :dataflow))
 
   defp name_of(model, id) do

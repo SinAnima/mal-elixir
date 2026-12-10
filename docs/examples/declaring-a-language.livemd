@@ -1,8 +1,10 @@
 # Declaring a language
 
-This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then reads an error.
+## Section
 
-The install below fetches `mal` 0.2.0 from Hex. In this repository, before that publish, replace the dependency with `{:mal, path: Path.expand("../..", __DIR__)}` and pass `lockfile: Path.expand("../../mix.lock", __DIR__)`. Livebook ships Hex 2.7, which aborts a fetch when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of the install.
+This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then stores a time-to-compromise annotation.
+
+The install below uses this repository. After the package is published, switch it to `{:mal, "~> 0.1.0"}`. Livebook ships Hex 2.7, which aborts the fetch of `nimble_parsec` when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of a public install.
 
 ```elixir
 hex_home = Path.join(System.tmp_dir!(), "mal-livebook-hex")
@@ -10,9 +12,10 @@ File.mkdir_p!(hex_home)
 System.put_env("HEX_HOME", hex_home)
 System.delete_env("HEX_API_KEY")
 
-Mix.install([
-  {:mal, "~> 0.2.0"}
-])
+Mix.install(
+  [{:mal, path: Path.expand("../..", __DIR__)}],
+  lockfile: Path.expand("../../mix.lock", __DIR__)
+)
 ```
 
 ## The language
@@ -110,24 +113,23 @@ true = is_nil(missing.span)
 "limit" = limit.construct
 ```
 
-## An error
+## Time to compromise
 
-`A>` is a DynaMAL causal arrow. The error names the construct and the line. A time-to-compromise annotation such as `[HardAndCertain]` is stored as text and is not an error.
+`[HardAndCertain]` is stored on the step. It is not sampled, and it is not a load error.
 
 ```elixir
-{:error, [error]} =
+{:ok, language} =
   MAL.Language.load_string("""
   #id: "demo"
   #version: "1.0.0"
 
   category System {
     asset Credentials {
-      | crack A> other
+      | crack
+        [HardAndCertain]
     }
   }
   """)
 
-"causal" = error.construct
-true = is_binary(error.message)
-true = error.span.line >= 1
+"HardAndCertain" = hd(hd(hd(language.categories).assets).steps).ttc
 ```

@@ -1,6 +1,8 @@
 defmodule MAL.ThreatModel.Diagram do
   @moduledoc false
 
+  alias MAL.Mermaid
+  alias MAL.Threat
   alias MAL.ThreatModel.Access
   alias MAL.ThreatModel.Element
   alias MAL.ThreatModel.Store
@@ -12,6 +14,7 @@ defmodule MAL.ThreatModel.Diagram do
     merge = Keyword.get(opts, :merge_responses, model.merge_responses)
     color = Keyword.get(opts, :colormap, model.colormap)
     nodes = visible(model)
+    by_id = Map.new(nodes, &{&1.id, &1})
 
     body =
       nodes
@@ -22,8 +25,8 @@ defmodule MAL.ThreatModel.Diagram do
       nodes
       |> Enum.filter(&(&1.kind == :dataflow))
       |> Enum.sort_by(& &1.id)
-      |> Enum.reject(&skip_flow?(&1, nodes, levels, merge))
-      |> Enum.map_join("\n", &edge(&1, nodes, merge, color))
+      |> Enum.reject(&skip_flow?(&1, by_id, levels, merge))
+      |> Enum.map_join("\n", &edge(&1, by_id, levels, merge, color))
 
     classes = class_lines(nodes, color)
 
@@ -77,54 +80,53 @@ defmodule MAL.ThreatModel.Diagram do
     label = boundary_label(boundary.name)
     inner = Enum.map_join(children, "\n", &indent/1)
 
-    body = if inner == "", do: "", else: "\n" <> inner <> "\n"
+    body = if inner == "", do: "\n", else: "\n" <> inner <> "\n"
     "subgraph b#{boundary.id}[\"#{label}\"]#{body}end"
   end
 
   defp block(element, _nodes, levels, color) do
     if kept?(element, levels) do
-      "n#{element.id}[\"#{wrap(element.name) |> mermaid_text()}\"]#{class(element, color)}"
+      "n#{element.id}[\"#{wrap(element.name)}\"]#{class(element, color)}"
     else
       ""
     end
   end
 
-  defp edge(flow, nodes, merge, color) do
-    label =
-      if merge and is_integer(flow.response_id) do
-        response = Enum.find(nodes, &(&1.id == flow.response_id))
-        wrap(flow.name) <> "<br/>" <> wrap(response.name)
-      else
-        wrap(flow.name)
-      end
-
-    "n#{flow.source_id} -->|#{mermaid_text(label)}| n#{flow.sink_id}#{class(flow, color)}"
+  defp edge(flow, by_id, levels, merge, color) do
+    label = edge_label(flow, by_id, levels, merge)
+    "n#{flow.source_id} -->|#{label}| n#{flow.sink_id}#{class(flow, color)}"
   end
 
-  defp skip_flow?(flow, nodes, levels, merge) do
-    flow.is_drawn or not kept_flow?(flow, nodes, levels) or
+  defp edge_label(flow, by_id, levels, true) when is_integer(flow.response_id) do
+    case Map.get(by_id, flow.response_id) do
+      %Element{} = response ->
+        if kept?(response, levels),
+          do: wrap(flow.name) <> "<br/>" <> wrap(response.name),
+          else: wrap(flow.name)
+
+      nil ->
+        wrap(flow.name)
+    end
+  end
+
+  defp edge_label(flow, _by_id, _levels, _merge), do: wrap(flow.name)
+
+  defp skip_flow?(flow, by_id, levels, merge) do
+    flow.is_drawn or not kept_flow?(flow, by_id, levels) or
       (merge and flow.is_response and is_integer(flow.response_to_id))
   end
 
-  defp kept_flow?(flow, nodes, nil) do
-    present?(nodes, flow.source_id) and present?(nodes, flow.sink_id)
-  end
+  defp kept_flow?(flow, by_id, levels) do
+    source = Map.get(by_id, flow.source_id)
+    sink = Map.get(by_id, flow.sink_id)
 
-  defp kept_flow?(flow, nodes, levels) do
-    source = Enum.find(nodes, &(&1.id == flow.source_id))
-    sink = Enum.find(nodes, &(&1.id == flow.sink_id))
-
-    cond do
-      is_nil(source) or is_nil(sink) -> false
-      not MapSet.disjoint?(Access.levels(flow), levels) -> true
-      kept?(source, levels) and kept?(sink, levels) -> true
-      true -> false
-    end
+    not is_nil(source) and not is_nil(sink) and kept?(source, levels) and kept?(sink, levels)
   end
 
   defp kept?(_element, nil), do: true
   defp kept?(element, levels), do: not MapSet.disjoint?(Access.levels(element), levels)
 
+  defp present?(by_id, id) when is_map(by_id), do: Map.has_key?(by_id, id)
   defp present?(nodes, id), do: Enum.any?(nodes, &(&1.id == id))
 
   defp participant(element) do
@@ -135,7 +137,7 @@ defmodule MAL.ThreatModel.Diagram do
         _ -> "participant"
       end
 
-    "#{kind} n#{element.id} as #{mermaid_text(element.name)}"
+    "#{kind} n#{element.id} as #{Mermaid.lines(element.name)}"
   end
 
   defp ordered_flows(model, nodes) do
@@ -166,7 +168,7 @@ defmodule MAL.ThreatModel.Diagram do
 
   defp message(flow, _nodes) do
     arrow = if flow.is_response, do: "-->>", else: "->>"
-    "n#{flow.source_id}#{arrow}n#{flow.sink_id}: #{mermaid_text(flow.name)}"
+    "n#{flow.source_id}#{arrow}n#{flow.sink_id}: #{Mermaid.lines(flow.name)}"
   end
 
   defp class_lines(_nodes, false), do: ""
@@ -194,7 +196,7 @@ defmodule MAL.ThreatModel.Diagram do
   end
 
   defp class_token(element) do
-    case element.severity do
+    case Threat.severity_rank(element.severity) do
       5 -> "veryHigh"
       4 -> "high"
       3 -> "medium"
@@ -207,18 +209,13 @@ defmodule MAL.ThreatModel.Diagram do
   defp levels_opt(nil), do: nil
   defp levels_opt(levels), do: MapSet.new(List.wrap(levels))
 
-  defp boundary_label(name) do
-    name
-    |> String.split("\n")
-    |> Enum.flat_map(&wrap_line(&1, 18, []))
-    |> Enum.map_join("<br/>", fn line -> line |> mermaid_text() |> html() end)
-  end
+  defp boundary_label(name), do: wrap(name, 18)
 
-  defp wrap(text) do
+  defp wrap(text, width \\ 18) do
     text
     |> String.split("\n")
-    |> Enum.flat_map(&wrap_line(&1, 18, []))
-    |> Enum.join("<br/>")
+    |> Enum.flat_map(&wrap_line(&1, width, []))
+    |> Enum.map_join("<br/>", &Mermaid.escape/1)
   end
 
   defp wrap_line("", _width, acc), do: Enum.reverse(acc)
@@ -251,25 +248,6 @@ defmodule MAL.ThreatModel.Diagram do
 
   defp cut(text, width),
     do: {String.slice(text, 0, width), String.slice(text, width, String.length(text))}
-
-  defp html(text) do
-    text
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-  end
-
-  defp mermaid_text(text) do
-    text
-    |> String.replace("\\", "\\\\")
-    |> String.replace("\"", "\\\"")
-    |> String.replace("\n", " ")
-    |> String.replace("[", "［")
-    |> String.replace("]", "］")
-    |> String.replace("#", "\\#")
-    |> String.replace(";", "\\;")
-    |> String.replace("|", "\\|")
-  end
 
   defp indent(text) do
     text

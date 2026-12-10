@@ -30,6 +30,20 @@ defmodule Mix.Tasks.Mal.ThreatTest do
     {:ok, path: path}
   end
 
+  test "the report keeps the em dash when the locale is C" do
+    code = "Mix.Tasks.Mal.Threat.Report.run([\"test/fixtures/upstream/pytm/input.json\"])"
+
+    {output, 0} =
+      System.cmd(
+        "mix",
+        ["run", "--no-compile", "--no-start", "-e", code],
+        env: [{"LANG", "C"}, {"LC_ALL", "C"}, {"MIX_ENV", "test"}],
+        stderr_to_stdout: true
+      )
+
+    assert output =~ <<0xE2, 0x80, 0x94>>
+  end
+
   test "report, diagrams, and json read the model file", %{path: path} do
     report = capture_io(fn -> Report.run([path, "--exclude", "INP01"]) end)
     assert report =~ "demo"

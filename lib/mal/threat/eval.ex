@@ -8,21 +8,11 @@ defmodule MAL.Threat.Eval do
   alias MAL.ThreatModel.Schema
   alias MAL.ThreatModel.Store
 
-  @severity %{
-    "very high" => 5,
-    "critical" => 5,
-    "high" => 4,
-    "medium" => 3,
-    "low" => 2,
-    "very low" => 1,
-    "info" => 0
-  }
-
   @doc false
   @spec run(map(), [map()], keyword()) :: {:ok, map()} | {:error, [Error.t()]}
   def run(model, rules, opts) do
     max_elements = Keyword.get(opts, :max_elements, 10_000)
-    max_findings = Keyword.get(opts, :max_findings, 10_000)
+    max_findings = Keyword.get(opts, :max_findings, 50 * max_elements)
     excluded = MapSet.new(Keyword.get(opts, :exclude, []))
 
     rules =
@@ -33,126 +23,155 @@ defmodule MAL.Threat.Eval do
     if length(model.nodes) > max_elements do
       {:error, [%Error{construct: "limit", message: "element limit #{max_elements} exceeded"}]}
     else
-      walk(model, rules, excluded, max_findings)
+      dispatch(model, rules, excluded, max_findings)
+    end
+  end
+
+  defp dispatch(model, rules, excluded, max_findings) do
+    case duplicate_rules(rules) do
+      [] -> walk(model, rules, excluded, max_findings)
+      errors -> {:error, errors}
     end
   end
 
   defp walk(model, rules, excluded, max_findings) do
     ids = model.active_ids || Enum.map(model.nodes, & &1.id)
 
-    Enum.reduce_while(ids, {:ok, [], [], [], 0, 0, model}, fn id,
-                                                              {:ok, open, dropped, incomplete,
-                                                               open_n, drop_n, model} ->
-      element = Store.node(model, id)
+    acc = %{
+      open: [],
+      dropped: [],
+      incomplete: [],
+      open_n: 0,
+      drop_n: 0,
+      model: model,
+      evaluated: 0,
+      matched: 0,
+      excluded_n: 0,
+      incomplete_n: 0,
+      excluded_ids: excluded,
+      max_findings: max_findings
+    }
+
+    Enum.reduce_while(ids, {:ok, acc}, fn id, {:ok, acc} ->
+      element = Store.node(acc.model, id)
 
       if element.in_scope do
-        judge(model, element, rules, %{
-          excluded: excluded,
-          max_findings: max_findings,
-          open: open,
-          dropped: dropped,
-          incomplete: incomplete,
-          open_n: open_n,
-          drop_n: drop_n
-        })
+        judge(acc, element, rules)
       else
-        {:cont,
-         {:ok, open, dropped, incomplete, open_n, drop_n,
-          Store.put_node(model, %{element | findings: []})}}
+        {:cont, {:ok, %{acc | model: Store.put_node(acc.model, %{element | findings: []})}}}
       end
     end)
     |> case do
-      {:ok, open, dropped, incomplete, _open_n, _drop_n, model} ->
-        {:ok, %{findings: open, excluded: dropped, incomplete: incomplete, model: model}}
+      {:ok, acc} ->
+        {:ok,
+         %{
+           findings: Enum.reverse(acc.open),
+           excluded: Enum.reverse(acc.dropped),
+           incomplete: Enum.reverse(acc.incomplete),
+           model: Store.ordered(acc.model),
+           coverage: %{
+             evaluated: acc.evaluated,
+             matched: acc.matched,
+             excluded: acc.excluded_n,
+             incomplete: acc.incomplete_n
+           }
+         }}
 
       {:error, errors} ->
         {:error, errors}
     end
   end
 
-  defp judge(model, element, rules, counts) do
-    force = force_ids(model, element)
-
-    initial = %{
-      open: counts.open,
-      dropped: counts.dropped,
-      incomplete: counts.incomplete,
-      open_n: counts.open_n,
-      drop_n: counts.drop_n,
-      element: element
-    }
+  defp judge(acc, element, rules) do
+    force = force_ids(acc.model, element)
+    initial = Map.put(acc, :element, element)
 
     rules
     |> Enum.reduce_while({:cont, initial}, fn rule, {:cont, state} ->
-      judge_rule(model, rule, force, counts.excluded, counts.max_findings, state)
+      judge_rule(state, rule, force)
     end)
-    |> finish_element(model)
+    |> finish_element()
   end
 
-  defp judge_rule(model, rule, force, excluded, max_findings, state) do
-    case consider(model, state.element, rule, force) do
+  defp judge_rule(state, rule, force) do
+    case consider(state.model, state.element, rule, force) do
       :skip ->
         {:cont, {:cont, state}}
 
+      {:ran, false} ->
+        {:cont, {:cont, %{state | evaluated: state.evaluated + 1}}}
+
       {:error, message} ->
         item = %{sid: rule.id, element_id: state.element.id, message: message}
-        {:cont, {:cont, %{state | incomplete: state.incomplete ++ [item]}}}
+
+        {:cont,
+         {:cont,
+          %{
+            state
+            | incomplete: [item | state.incomplete],
+              incomplete_n: state.incomplete_n + 1,
+              evaluated: state.evaluated + 1
+          }}}
 
       {:match, _matched} ->
-        accept(model, rule, excluded, max_findings, state)
+        accept(%{state | evaluated: state.evaluated + 1, matched: state.matched + 1}, rule)
     end
   end
 
-  defp finish_element({:cont, state}, model) do
-    {:cont,
-     {:ok, state.open, state.dropped, state.incomplete, state.open_n, state.drop_n,
-      Store.put_node(model, state.element)}}
+  defp finish_element({:cont, state}) do
+    element = %{state.element | findings: Enum.reverse(state.element.findings)}
+
+    {:cont, {:ok, %{state | model: Store.put_node(state.model, element), element: element}}}
   end
 
-  defp finish_element({:error, errors}, _model), do: {:halt, {:error, errors}}
+  defp finish_element({:error, errors}), do: {:halt, {:error, errors}}
 
   defp consider(model, element, rule, force) do
     case apply_rule(model, element, rule) do
       {:ok, true} ->
         {:match, true}
 
+      :skip ->
+        :skip
+
       {:ok, false} ->
-        if MapSet.member?(force, rule.id), do: {:match, true}, else: :skip
+        if MapSet.member?(force, rule.id), do: {:match, true}, else: {:ran, false}
 
       {:error, message} ->
         {:error, message}
     end
   end
 
-  defp accept(model, rule, excluded_ids, max_findings, state) do
+  defp accept(state, rule) do
     total = state.open_n + state.drop_n
 
     cond do
-      total >= max_findings ->
-        limit_error(rule, max_findings)
+      MapSet.member?(state.excluded_ids, rule.id) ->
+        {:cont, {:cont, %{state | excluded_n: state.excluded_n + 1}}}
 
-      MapSet.member?(excluded_ids, rule.id) ->
-        {:cont, {:cont, state}}
+      total >= state.max_findings ->
+        limit_error(rule, state)
 
       true ->
-        record(model, rule, state)
+        record(state, rule)
     end
   end
 
-  defp limit_error(rule, max_findings) do
+  defp limit_error(rule, state) do
     {:halt,
      {:error,
       [
         %Error{
           construct: "limit",
-          message: "finding limit #{max_findings} exceeded",
-          sid: rule.id
+          message: "finding limit #{state.max_findings} exceeded",
+          sid: rule.id,
+          element_id: state.element.id
         }
       ]}}
   end
 
-  defp record(model, rule, state) do
-    case excluding(model, state.element, rule.id) do
+  defp record(state, rule) do
+    case excluding(state.model, state.element, rule.id) do
       nil -> {:cont, {:cont, push_open(rule, state)}}
       assumption -> {:cont, {:cont, push_excluded(rule, state, assumption)}}
     end
@@ -161,21 +180,57 @@ defmodule MAL.Threat.Eval do
   defp push_open(rule, state) do
     finding = build(rule, state.element, Integer.to_string(state.open_n + 1), nil)
     element = put_finding(state.element, finding)
-    %{state | open: state.open ++ [finding], open_n: state.open_n + 1, element: element}
+    %{state | open: [finding | state.open], open_n: state.open_n + 1, element: element}
   end
 
   defp push_excluded(rule, state, assumption) do
     finding = build(rule, state.element, Integer.to_string(state.drop_n + 1), assumption)
-    %{state | dropped: state.dropped ++ [finding], drop_n: state.drop_n + 1}
+
+    %{
+      state
+      | dropped: [finding | state.dropped],
+        drop_n: state.drop_n + 1,
+        excluded_n: state.excluded_n + 1
+    }
   end
 
   defp put_finding(element, finding) do
     %{
       element
-      | findings: element.findings ++ [finding],
-        severity: max(element.severity, severity_rank(finding.severity))
+      | findings: [finding | element.findings],
+        severity: max(element.severity, MAL.Threat.severity_rank(finding.severity))
     }
   end
+
+  defp duplicate_rules(rules) do
+    rules
+    |> Enum.group_by(& &1.id)
+    |> Enum.flat_map(fn
+      {_id, [_one]} ->
+        []
+
+      {id, many} ->
+        [duplicate_rule(id, many)]
+    end)
+  end
+
+  defp duplicate_rule(id, many) do
+    names = Enum.map(many, &origin_name/1)
+
+    message =
+      if Enum.all?(names, &(&1 == "MAL.Threat.Catalog")) do
+        "threat id #{id} is declared more than once"
+      else
+        "threat id #{id} is declared in #{Enum.join(Enum.uniq(names), " and ")}"
+      end
+
+    %Error{construct: "rule", message: message, sid: id}
+  end
+
+  defp origin_name(%{origin: module}) when is_atom(module) and not is_nil(module),
+    do: inspect(module)
+
+  defp origin_name(_rule), do: "MAL.Threat.Catalog"
 
   defp excluding(model, element, sid) do
     global = Enum.filter(model.assumptions, &(is_list(&1.exclude) and &1.exclude != []))
@@ -256,11 +311,12 @@ defmodule MAL.Threat.Eval do
   end
 
   @doc false
-  @spec apply_rule(map(), Element.t(), map()) :: {:ok, boolean()} | {:error, String.t()}
+  @spec apply_rule(map(), Element.t(), map()) ::
+          {:ok, boolean()} | :skip | {:error, String.t()}
   def apply_rule(model, element, rule) do
     cond do
       not targets?(element, rule) ->
-        {:ok, false}
+        :skip
 
       rule.condition in [nil, ""] ->
         {:ok, false}
@@ -334,12 +390,10 @@ defmodule MAL.Threat.Eval do
   end
 
   defp eval({:tuple, items}, model, target, env) do
-    Enum.reduce_while(items, {:ok, []}, fn item, {:ok, acc} ->
-      case eval(item, model, target, env) do
-        {:ok, value} -> {:cont, {:ok, acc ++ [value]}}
-        {:error, message} -> {:halt, {:error, message}}
-      end
-    end)
+    case MAL.Fold.reduce(items, [], &eval_item(&1, &2, model, target, env)) do
+      {:ok, values} -> {:ok, Enum.reverse(values)}
+      {:error, message} -> {:error, message}
+    end
   end
 
   defp eval({:attr, [head | rest]}, model, target, env) do
@@ -354,6 +408,13 @@ defmodule MAL.Threat.Eval do
   defp eval(other, _model, _target, _env),
     do: {:error, "unsupported expression #{inspect(other)}"}
 
+  defp eval_item(item, acc, model, target, env) do
+    case eval(item, model, target, env) do
+      {:ok, value} -> {:ok, [value | acc]}
+      {:error, message} -> {:error, message}
+    end
+  end
+
   defp compare(left, right, model, target, env, fun) do
     with {:ok, left} <- eval(left, model, target, env),
          {:ok, right} <- eval(right, model, target, env) do
@@ -361,8 +422,12 @@ defmodule MAL.Threat.Eval do
     end
   end
 
-  defp less({:enum, _, _} = left, {:enum, _, _} = right) do
+  defp less({:enum, name, _} = left, {:enum, name, _} = right) do
     with {:ok, left} <- rank(left), {:ok, right} <- rank(right), do: {:ok, left < right}
+  end
+
+  defp less({:enum, left, _}, {:enum, right, _}) do
+    {:error, "cannot compare #{left} with #{right}"}
   end
 
   defp less(left, right) when is_number(left) and is_number(right), do: {:ok, left < right}
@@ -452,16 +517,8 @@ defmodule MAL.Threat.Eval do
     end
   end
 
-  defp truthy?(value) when value in [false, nil, 0, ""], do: false
+  defp truthy?(value) when value == 0 or value in [false, nil, ""], do: false
   defp truthy?(value) when is_list(value), do: value != []
   defp truthy?(%MapSet{} = value), do: MapSet.size(value) > 0
   defp truthy?(_value), do: true
-
-  defp severity_rank(value) when is_integer(value), do: max(value, 0)
-
-  defp severity_rank(value) when is_binary(value) do
-    Map.get(@severity, String.downcase(String.trim(value)), 0)
-  end
-
-  defp severity_rank(_value), do: 0
 end

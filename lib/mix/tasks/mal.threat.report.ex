@@ -23,6 +23,6 @@ defmodule Mix.Tasks.Mal.Threat.Report do
     |> CLI.load()
     |> CLI.evaluate(opts)
     |> MAL.Threat.report()
-    |> IO.puts()
+    |> then(&IO.binwrite(:stdio, [&1, ?\n]))
   end
 end

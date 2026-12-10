@@ -33,6 +33,14 @@ defmodule MAL.Threat.Translate do
   @doc false
   @spec dump([Rule.t()]) :: String.t()
   def dump(rules) do
+    rules
+    |> source()
+    |> Code.format_string!()
+    |> IO.iodata_to_binary()
+    |> Kernel.<>("\n")
+  end
+
+  defp source(rules) do
     body = Enum.map_join(rules, ",\n", &render/1)
 
     """

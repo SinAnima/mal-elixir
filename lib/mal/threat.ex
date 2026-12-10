@@ -12,15 +12,13 @@ defmodule MAL.Threat do
       iex> model =
       ...>   MAL.ThreatModel.new(name: "demo")
       ...>   |> MAL.ThreatModel.server("Web", controls: [sanitizes_input: false, encodes_output: false])
-      iex> rules = [
-      ...>   %MAL.Threat.Rule{
-      ...>     id: "INP03",
-      ...>     targets: [:server],
+      iex> {:ok, rule} =
+      ...>   MAL.Threat.rule("INP03",
+      ...>     target: [:server],
       ...>     severity: "High",
-      ...>     condition: "target.controls.sanitizesInput is False and target.controls.encodesOutput is False",
-      ...>     ast: MAL.Threat.Expr.parse("target.controls.sanitizesInput is False and target.controls.encodesOutput is False") |> elem(1)
-      ...>   }
-      ...> ]
+      ...>     condition: "target.controls.sanitizesInput is False and target.controls.encodesOutput is False"
+      ...>   )
+      iex> rules = [rule]
       iex> {:ok, analysis} = MAL.Threat.evaluate(model, rules)
       iex> hd(analysis.findings).threat_id
       "INP03"
@@ -32,8 +30,50 @@ defmodule MAL.Threat do
   alias MAL.Threat.Eval
   alias MAL.Threat.Report
   alias MAL.Threat.Rule
+  alias MAL.Threat.Rules
   alias MAL.ThreatModel
   alias MAL.ThreatModel.Schema
+
+  @severity %{
+    "very high" => 5,
+    "critical" => 5,
+    "high" => 4,
+    "medium" => 3,
+    "low" => 2,
+    "very low" => 1,
+    "info" => 0
+  }
+
+  @doc """
+  Maps a catalog severity to the rank diagrams and findings use.
+
+  ## Examples
+
+      iex> MAL.Threat.severity_rank("High")
+      4
+
+  """
+  @spec severity_rank(term()) :: non_neg_integer()
+  def severity_rank(value) when is_integer(value), do: max(value, 0)
+
+  def severity_rank(value) when is_binary(value) do
+    Map.get(@severity, String.downcase(String.trim(value)), 0)
+  end
+
+  def severity_rank(_value), do: 0
+
+  @doc """
+  Builds one rule with the same checks as the rule macro.
+
+  ## Examples
+
+      iex> {:ok, rule} = MAL.Threat.rule("X1", target: [:server], severity: "High", condition: "target.inScope is True")
+      iex> rule.id
+      "X1"
+
+  """
+  @spec rule(String.t(), keyword()) :: {:ok, Rule.t()} | {:error, [Error.t()]}
+  def rule(id, opts) when is_binary(id) and is_list(opts), do: Rules.build(id, opts)
 
   @doc """
   Evaluates threat rules against an architecture model.
@@ -42,8 +82,11 @@ defmodule MAL.Threat do
 
   `model` is a `MAL.ThreatModel`. `rules` defaults to the active v1.4.1
   catalog. Deprecated rules are skipped unless `include_deprecated: true`.
-  `:exclude` drops threat ids before open and excluded findings.
-  `:max_elements` and `:max_findings` default to 10 000.
+  `:exclude` drops threat ids before the finding limit, so an excluded
+  id does not consume a slot. `:max_elements` defaults to 10 000.
+  `:max_findings` defaults to 50 times `:max_elements`, because one
+  server can match dozens of catalog rules and the element limit is
+  10 000.
 
   ## Returns
 
@@ -70,7 +113,8 @@ defmodule MAL.Threat do
          findings: result.findings,
          excluded: result.excluded,
          incomplete: result.incomplete,
-         model: result.model
+         model: result.model,
+         coverage: result.coverage
        }}
     end
   end
