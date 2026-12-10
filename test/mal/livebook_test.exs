@@ -25,7 +25,10 @@ defmodule MAL.LivebookTest do
         binding
       else
         try do
-          {_value, binding} = Code.eval_string(source, binding)
+          # Cells may print; keep that output out of the test log.
+          {{_value, binding}, _output} =
+            ExUnit.CaptureIO.with_io(fn -> Code.eval_string(source, binding) end)
+
           binding
         rescue
           exception ->

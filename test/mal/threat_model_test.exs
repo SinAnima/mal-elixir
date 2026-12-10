@@ -172,7 +172,11 @@ defmodule MAL.ThreatModelTest do
   test "a missing flow end is a flow error and an unknown field is not dropped" do
     model = ThreatModel.new(name: "demo") |> ThreatModel.flow("Broken", "Missing", "Also")
     assert {:error, errors} = ThreatModel.validate(model)
-    assert Enum.any?(errors, &(&1.construct == "flow"))
+
+    assert Enum.map(errors, &{&1.construct, &1.message}) == [
+             {"flow", "missing flow Missing"},
+             {"flow", "missing flow Also"}
+           ]
 
     model = ThreatModel.new(name: "demo") |> ThreatModel.server("Web", not_a_field: true)
     assert {:error, [error]} = ThreatModel.validate(model)

@@ -78,23 +78,46 @@ defmodule MAL.ReviewFixesTest do
              "n1[\"say #quot;hi#quot;<br/>next #35;#59;#amp;#lt;#gt;#91;#93;#124;\"]"
   end
 
-  test "report rows follow the separator" do
+  test "report tables have every row directly after the separator" do
     model =
       ThreatModel.new(
         name: "demo",
-        assumptions: [ThreatModel.assumption("No PHP", exclude: ["INP16"])]
+        assumptions: [
+          ThreatModel.assumption("No PHP", exclude: ["INP16"]),
+          ThreatModel.assumption("Patched", exclude: ["INP01", "INP02"])
+        ]
       )
       |> ThreatModel.actor("User")
       |> ThreatModel.server("Web")
+      |> ThreatModel.datastore("DB")
       |> ThreatModel.data("Password", description: "secret", classification: "SECRET")
+      |> ThreatModel.data("Comment", classification: "PUBLIC")
       |> ThreatModel.flow("Request", "User", "Web", data: ["Password"])
+      |> ThreatModel.flow("Insert", "Web", "DB", data: ["Comment"])
 
     {:ok, analysis} = Threat.evaluate(model, [])
     lines = analysis |> Threat.report() |> String.split("\n")
 
-    assert row_follows?(lines, "| Assumption | Excludes |")
-    assert row_follows?(lines, "| Name | From | To | Data | Protocol | Port |")
-    assert row_follows?(lines, "| Name | Description | Classification |")
+    assert table(lines, "| Assumption | Excludes |") == [
+             "| Assumption | Excludes |",
+             "| --- | --- |",
+             "| No PHP | INP16 |",
+             "| Patched | INP01, INP02 |"
+           ]
+
+    assert table(lines, "| Name | From | To | Data | Protocol | Port |") == [
+             "| Name | From | To | Data | Protocol | Port |",
+             "| --- | --- | --- | --- | --- | --- |",
+             "| Request | User | Web | Password |  | -1 |",
+             "| Insert | Web | DB | Comment |  | -1 |"
+           ]
+
+    assert table(lines, "| Name | Description | Classification |") == [
+             "| Name | Description | Classification |",
+             "| --- | --- | --- |",
+             "| Password | secret | SECRET |",
+             "| Comment |  | PUBLIC |"
+           ]
   end
 
   test "an ambiguous name is an error and an id selects one" do
@@ -105,8 +128,10 @@ defmodule MAL.ReviewFixesTest do
       |> ThreatModel.actor("User")
       |> ThreatModel.flow("Request", "User", "Web")
 
-    assert {:error, errors} = ThreatModel.validate(named)
-    assert Enum.any?(errors, &(&1.construct == "flow" and &1.message =~ "ids 1 and 2"))
+    assert {:error, [error]} = ThreatModel.validate(named)
+    assert error.construct == "flow"
+    assert error.message == "name Web is used by ids 1 and 2"
+    assert error.element_id == 4
 
     chosen =
       ThreatModel.new(name: "demo")
@@ -322,10 +347,10 @@ defmodule MAL.ReviewFixesTest do
     assert error.message =~ "Right#{n}"
   end
 
-  defp row_follows?(lines, header) do
-    index = Enum.find_index(lines, &(&1 == header))
-    separator = Enum.at(lines, index + 1)
-    row = Enum.at(lines, index + 2)
-    separator =~ "---" and String.starts_with?(row, "|")
+  # The lines from the header up to the first line that is not a table row.
+  defp table(lines, header) do
+    lines
+    |> Enum.drop_while(&(&1 != header))
+    |> Enum.take_while(&String.starts_with?(&1, "|"))
   end
 end

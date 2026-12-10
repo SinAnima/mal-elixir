@@ -234,7 +234,7 @@ defmodule MAL.ThreatModel.Build do
   defp bind_name(node, field, index, name, errors, construct, policy) do
     case Map.get(index, name, []) do
       [] ->
-        {Map.put(node, field, nil), [missing(construct, name, node.id) | errors]}
+        {Map.put(node, field, :unresolved), [missing(construct, name, node.id) | errors]}
 
       [id] ->
         {Map.put(node, field, id), errors}
@@ -251,7 +251,7 @@ defmodule MAL.ThreatModel.Build do
   defp bind_many(node, field, name, ids, errors, construct, :strict) do
     listed = Enum.join(ids, " and ")
     message = "name #{name} is used by ids #{listed}"
-    {Map.put(node, field, nil), [error(construct, message, node.id) | errors]}
+    {Map.put(node, field, :unresolved), [error(construct, message, node.id) | errors]}
   end
 
   defp resolve_list(node, ids, index, errors, policy) do
@@ -303,6 +303,9 @@ defmodule MAL.ThreatModel.Build do
         []
     end)
   end
+
+  # A name that did not resolve already has its own error.
+  defp require_end(errors, _ids, :unresolved, _label, _flow), do: errors
 
   defp require_end(errors, ids, id, label, flow) do
     if is_integer(id) and MapSet.member?(ids, id) do
