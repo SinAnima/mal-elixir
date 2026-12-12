@@ -72,7 +72,7 @@ defmodule MAL.MixProject do
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib priv .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs/articles docs/guides docs/examples docs/COMPATIBILITY.md docs/UPSTREAM.md)
+        ~w(lib priv .formatter.exs mix.exs README.md LICENSE NOTICE CHANGELOG.md docs/articles docs/guides docs/examples docs/images docs/COMPATIBILITY.md docs/UPSTREAM.md)
     ]
   end
 
@@ -81,6 +81,7 @@ defmodule MAL.MixProject do
   defp docs do
     [
       main: "readme",
+      assets: %{"docs/images" => "docs/images"},
       extras: [
         "README.md",
         "docs/articles/language-model-attack-graph.md",
@@ -95,9 +96,9 @@ defmodule MAL.MixProject do
         "docs/guides/attack-graphs.md",
         "docs/guides/threat-models.md",
         "docs/guides/reference-tooling.md",
-        "docs/guides/corelang.md",
+        {"docs/guides/corelang.md", [filename: "corelang"]},
         "docs/examples/declaring-a-language.livemd",
-        "docs/examples/corelang.livemd",
+        {"docs/examples/corelang.livemd", [filename: "corelang-notebook"]},
         "docs/examples/threat-model.livemd",
         "CHANGELOG.md"
       ],

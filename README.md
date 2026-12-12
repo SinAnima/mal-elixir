@@ -5,6 +5,10 @@
 [![Hex Docs](https://img.shields.io/badge/documentation-6e4a7e)](https://hexdocs.pm/mal)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/SinAnima/mal-elixir/blob/main/LICENSE)
 
+<p align="center">
+  <img src="docs/images/mal.jpeg" alt="A raccoon beekeeper reaching for a hive while bees spell MAL" width="360">
+</p>
+
 Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.4.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, and reports architectural findings. It does not sample time-to-compromise.
 
 This repository is independent of the mal-lang organization. It is not an official mal-lang or Foreseeti release.
@@ -13,17 +17,17 @@ This repository is independent of the mal-lang organization. It is not an offici
 
 MAL describes kinds of assets and how attacks on those kinds relate. A `.mal` file is that description. `Machine` and `Credentials` are types. `compromise` is an attack step on the type `Machine`. An association says a machine may store credentials. It does not say that any particular machine exists.
 
-An instance model names particular assets and the associations between them. An attack graph is the concrete steps that follow from a language and a model. The split is written out in [A language, a model, and an attack graph](docs/articles/language-model-attack-graph.md).
+An instance model names particular assets and the associations between them. An attack graph is the concrete steps that follow from a language and a model. The split is written out in [A language, a model, and an attack graph](https://hexdocs.pm/mal/language-model-attack-graph.html).
 
 ## What's in this release
 
-Version 0.4.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise is the compiler value and is not sampled. `MAL.Language.load/1` reads `.mal` text and a mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape, and a missing attackers object is an empty list. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, the steps reachable from the attackers, and the viability pass. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](docs/COMPATIBILITY.md). The coreLang walk-through is [Using coreLang](docs/guides/corelang.md).
+Version 0.4.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise is the compiler value and is not sampled. `MAL.Language.load/1` reads `.mal` text and a mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape, and a missing attackers object is an empty list. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, the steps reachable from the attackers, and the viability pass. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](https://hexdocs.pm/mal/compatibility.html). The coreLang walk-through is [Using coreLang](https://hexdocs.pm/mal/corelang.html).
 
 `use MAL.Language` and `use MAL.Model` build the same structs from Elixir. Consumers who want the parenthesis-free macros add `import_deps: [:mal]` to their formatter.
 
 The parser is NimbleParsec, compiled into the library. `ex_datalog` evaluates reachability. There is no runtime dependency on Python or Java.
 
-The notes for this version are in the [Changelog](CHANGELOG.md). Pins and licenses are in [Upstream](docs/UPSTREAM.md).
+The notes for this version are in the [Changelog](https://hexdocs.pm/mal/changelog.html). Pins and licenses are in [Upstream](https://hexdocs.pm/mal/upstream.html).
 
 ## Quick start
 
@@ -61,11 +65,11 @@ language = StorageLanguage.language()
 MAL.Language.fetch_define(language, "id")
 ```
 
-`{:ok, "storage"}` is the effective `#id`. The same language as source text is the subject of [Declaring a language](docs/examples/declaring-a-language.livemd). The rules for reaches, cardinalities, and rejected syntax are in [Declaring a MAL language](docs/guides/language.md).
+`{:ok, "storage"}` is the effective `#id`. The same language as source text is the subject of [Declaring a language](https://hexdocs.pm/mal/declaring-a-language.html). The rules for reaches, cardinalities, and rejected syntax are in [Declaring a MAL language](https://hexdocs.pm/mal/language.html).
 
 ## Roadmap
 
-Version 0.4.0 is Stage 04: coreLang 1.0.0 as a language graph, a `.mar` reader for langspec 1.0.0, and viability checked against mal-simulator 3.3.1. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](docs/COMPATIBILITY.md).
+Version 0.4.0 is Stage 04: coreLang 1.0.0 as a language graph, a `.mar` reader for langspec 1.0.0, and viability checked against mal-simulator 3.3.1. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](https://hexdocs.pm/mal/compatibility.html).
 
 - **0.2.0 — Instance models and logical analysis.** Constructors and `use MAL.Model` build an instance model. Attack-step reachability is compiled to ex_datalog. The graph is emitted as Mermaid. ex_datalog is the inference engine for this stage.
 - **0.3.0 — pytm-compatible threat modeling.** Architectural findings are reported separately from MAL reachability. The stage adds Mermaid data-flow and sequence diagrams, and a Markdown report.
@@ -83,7 +87,7 @@ Development pins Elixir 1.20.2, OTP 28, and Python 3.12.9 in `.tool-versions`. `
 mix ci
 ```
 
-`mix ci` compiles with warnings as errors, checks the format, runs Credo and Doctor, tests with coverage, and builds the docs. `mix test` does not start Python or Java. Refreshing the checked-in compiler fixtures is described in [Running the reference tooling](docs/guides/reference-tooling.md).
+`mix ci` compiles with warnings as errors, checks the format, runs Credo and Doctor, tests with coverage, and builds the docs. `mix test` does not start Python or Java. Refreshing the checked-in compiler fixtures is described in [Running the reference tooling](https://hexdocs.pm/mal/reference-tooling.html).
 
 A tag `vX.Y.Z` whose version matches `mix.exs` runs the same matrix and then publishes to Hex from `SinAnima/mal-elixir`. Publishing needs the `HEX_API_KEY` secret.
 

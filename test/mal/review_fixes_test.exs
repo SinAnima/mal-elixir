@@ -320,8 +320,15 @@ defmodule MAL.ReviewFixesTest do
 
   test "every grouped guide is an ExDoc extra" do
     docs = MAL.MixProject.project()[:docs]
+
+    extras =
+      Enum.map(docs[:extras], fn
+        {path, _opts} -> path
+        path -> path
+      end)
+
     grouped = docs[:groups_for_extras] |> Enum.flat_map(fn {_title, files} -> files end)
-    assert Enum.all?(grouped, &(&1 in docs[:extras]))
+    assert Enum.all?(grouped, &(&1 in extras))
     assert :"Our MAL in Detail" in Keyword.keys(docs[:groups_for_extras])
   end
 
