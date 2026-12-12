@@ -27,3 +27,9 @@ An instance model does not define new attack steps. It picks assets, gives them 
 DynaMAL actions and effects, detectors, `.sCAD`, and the historical model files from before the current mal-toolbox shape are unsupported. `upgrade-model` is not implemented. Time-to-compromise is stored as the compiler value — a function such as `Exponential(0.01)`, or arithmetic of those functions — and no distribution is sampled. A defense whose annotation is a distribution is a validation error until the model sets the value. The set value is stored as `Bernoulli`.
 
 The walk-through is [Using coreLang](../guides/corelang.md). The status of each construct is [Compatibility](../COMPATIBILITY.md).
+
+## Why reuse a published language
+
+Reuse coreLang when the project should share one vocabulary with mal-toolbox and mal-simulator. A model written against these assets loads in those tools and in this library without a translation step. The upstream project maintains the assets, the steps, and the associations, so a later coreLang release is the change to review instead of a private fork that has drifted. Steps in the published archive already carry MITRE info. Other languages are built on coreLang, and a model that names `Application` or `Network` can sit next to those languages.
+
+Write a project language when the system is not that enterprise model. The assets are not applications, networks, and identities, the attack steps would be a different set, or the project must not take an upstream change to coreLang as its own vocabulary. A published language is the contract above. A private language is a different contract, and the two should not be mixed in one model.

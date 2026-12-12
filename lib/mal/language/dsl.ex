@@ -192,17 +192,22 @@ defmodule MAL.Language.DSL do
   end
 
   @doc """
-  Declares an `:or` or `:and` step.
+  Declares an `:or`, `:and`, or `:defense` step.
 
   ## Arguments
 
-  `name` is a binary or an atom. `kind` is `:or` or `:and`.
+  `name` is a binary or an atom. `kind` is `:or`, `:and`, or `:defense`.
+  `:existence` and `:absence` stay in the text frontend, which is where
+  `<-` preconditions are written.
 
   ## Options
 
   `reaches:` is a list of step names or `role.step` strings. Entries
   may be binaries or atoms. A `do` block of `reaches/1` calls is the
-  other form. Use one form. The call must sit inside `asset/2`.
+  other form. Use one form. Reaches are one hop. `ttc:` is
+  time-to-compromise text or a compiler map. `tags:` is a list of
+  binaries. `cia:` is a binary. `info:` is a map. `append:` is a
+  boolean. The call must sit inside `asset/2`.
 
   ## Returns
 
@@ -211,8 +216,10 @@ defmodule MAL.Language.DSL do
   ## Raises
 
   `CompileError` when the call is outside `asset/2`, when `name` is not
-  a MAL name, or when a reach is not one name or `role.step`.
-  `ArgumentError` when `kind` is not `:or` or `:and`.
+  a MAL name, when a reach is not one name or `role.step`, or when an
+  option is not one of `reaches`, `ttc`, `tags`, `cia`, `info`, or
+  `append`. `ArgumentError` when `kind` is not `:or`, `:and`, or
+  `:defense`.
 
   ## Examples
 
@@ -229,7 +236,7 @@ defmodule MAL.Language.DSL do
 
       iex> code = ~s(defmodule DocBadKind do\\n  use MAL.Language\\n  category "C" do\\n    asset "A" do\\n      step "s", :xor\\n    end\\n  end\\nend)
       iex> Code.compile_string(code)
-      ** (ArgumentError) attack step kind must be :or or :and, got: :xor
+      ** (ArgumentError) attack step kind must be :or, :and, or :defense, got: :xor
 
       iex> code = ~s(defmodule DocOutsideStep do\\n  use MAL.Language\\n  category "C" do\\n    step "s", :or\\n  end\\nend)
       iex> Code.compile_string(code)
@@ -240,6 +247,7 @@ defmodule MAL.Language.DSL do
   defmacro step(name, kind, opts \\ []) do
     name = name!(name, __CALLER__)
     kind = kind!(kind)
+    options = step_options!(opts, __CALLER__)
     span = span(__CALLER__)
     file = __CALLER__.file
     line = __CALLER__.line
@@ -265,7 +273,8 @@ defmodule MAL.Language.DSL do
         steps = Module.get_attribute(__MODULE__, :mal_steps_tmp) || []
 
         Module.put_attribute(__MODULE__, :mal_steps_tmp, [
-          {unquote(name), unquote(kind), reaches, unquote(span)} | steps
+          {unquote(name), unquote(kind), reaches, unquote(span), unquote(Macro.escape(options))}
+          | steps
         ])
 
         Module.put_attribute(__MODULE__, :mal_scope, scope)
@@ -289,7 +298,9 @@ defmodule MAL.Language.DSL do
         steps = Module.get_attribute(__MODULE__, :mal_steps_tmp) || []
 
         Module.put_attribute(__MODULE__, :mal_steps_tmp, [
-          {unquote(name), unquote(kind), unquote(Macro.escape(reaches)), unquote(span)} | steps
+          {unquote(name), unquote(kind), unquote(Macro.escape(reaches)), unquote(span),
+           unquote(Macro.escape(options))}
+          | steps
         ])
       end
     end
@@ -429,9 +440,25 @@ defmodule MAL.Language.DSL do
 
   defp kind!(:or), do: :or
   defp kind!(:and), do: :and
+  defp kind!(:defense), do: :defense
+
+  defp kind!(kind) when kind in [:existence, :absence] do
+    raise ArgumentError,
+          "attack step kind #{inspect(kind)} is text-only; the macro does not express preconditions"
+  end
 
   defp kind!(value) do
-    raise ArgumentError, "attack step kind must be :or or :and, got: #{inspect(value)}"
+    raise ArgumentError,
+          "attack step kind must be :or, :and, or :defense, got: #{inspect(value)}"
+  end
+
+  defp step_options!(opts, env) do
+    allowed = [:reaches, :do, :ttc, :tags, :cia, :info, :append]
+
+    case Enum.find(Keyword.keys(opts), &(&1 not in allowed)) do
+      nil -> Keyword.take(opts, [:ttc, :tags, :cia, :info, :append])
+      key -> compile_error!(env, "step/3 does not accept #{inspect(key)}")
+    end
   end
 
   defp reach_tuple(target, env) when is_atom(target), do: reach_tuple(Atom.to_string(target), env)

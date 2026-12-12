@@ -26,4 +26,6 @@ An OR step reached by two parents has two derivations. An AND step has one deriv
 
 `:limit` defaults to 10_000 nodes. A larger graph returns construct `"limit"` and is not built. A missing target step names the asset id and the step.
 
+A chain of coreLang `Application` assets linked by `AppExecution` spends its time in reachability. On an Apple M1 Max with 64 GB of memory, Elixir 1.20.2, and OTP 28.3.1, that chain measured 2.4 s at 2,485 nodes (35 assets), 11.3 s at 4,970 nodes (70 assets), and 38.0 s at 9,940 nodes (140 assets). A stack sample of the 4,970-node run, taken every 20 ms, landed in the ex_datalog join and its match step. The default limit stays 10_000. The excluded test `a coreLang application chain of about 5000 nodes` builds the 70-asset chain.
+
 `MAL.AttackGraph.to_mermaid/1` writes a `flowchart LR`. Nodes are emitted once, in id order, including nodes on a cycle. The text is not rendered.

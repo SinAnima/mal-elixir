@@ -67,7 +67,7 @@ language =
 
 ## Elixir declarations
 
-`use MAL.Language` builds the same structure. Atoms used as names become binaries. Write `:System`, not `System`: a capitalized word without a colon is an Elixir alias and is rejected. The module defines `language/0` after validation. A module that fails validation raises `CompileError` with the file name. An attack step kind other than `:or` or `:and` raises `ArgumentError` when the macro expands. `asset` outside `category`, `step` outside `asset`, and `reaches` outside `step` raise `CompileError`. An invalid name raises `CompileError`.
+`use MAL.Language` builds defines, categories, assets, associations, and steps. It does not build every field the text frontend stores. `step/3` accepts `:or`, `:and`, and `:defense`, and forwards `ttc`, `tags`, `cia`, `info`, and `append`. Reaches stay one hop. `:existence` and `:absence` stay in the text, which is where `<-` preconditions are written. Atoms used as names become binaries. Write `:System`, not `System`: a capitalized word without a colon is an Elixir alias and is rejected. The module defines `language/0` after validation. A module that fails validation raises `CompileError` with the file name. Another attack step kind raises `ArgumentError` when the macro expands. An unknown step option raises `CompileError`. `asset` outside `category`, `step` outside `asset`, and `reaches` outside `step` raise `CompileError`. An invalid name raises `CompileError`.
 
 ```elixir
 defmodule Tutorial do

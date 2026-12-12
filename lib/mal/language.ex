@@ -468,15 +468,19 @@ defmodule MAL.Language do
 
   ## Arguments
 
-  `path` is a filesystem path. A `.mar` path is a zip whose
-  `langspec.json` entry is mal-langspec format 1.0.0. Any other path
-  is MAL text. The path is stored on every span from the file.
+  `path` is a filesystem path. A file whose first four bytes are the zip
+  local signature is a mal-langspec 1.0.0 archive, whatever the
+  extension. A `.mar` path, in any case, that is not a zip is an archive
+  error. Any other path is MAL text. The path is stored on every span
+  from the file.
 
   ## Options
 
-  `:max_bytes` defaults to 10_485_760. The size is taken from
-  `File.stat/1` before the file is read. A larger file returns construct
-  `"limit"` and is not read. `:file` in `opts` is replaced by `path`.
+  `:max_bytes` defaults to 10_485_760 and caps the file. The size is
+  taken from `File.stat/1` before the file is read. A larger file
+  returns construct `"limit"` and is not read. `:max_inflated_bytes`
+  defaults to 1_048_576 and caps `langspec.json` after inflation.
+  `:file` in `opts` is replaced by `path`.
 
   ## Returns
 
@@ -521,11 +525,32 @@ defmodule MAL.Language do
   end
 
   defp read_source(path, opts) do
-    if String.ends_with?(path, ".mar") do
-      Archive.load(path, opts)
-    else
-      read_text(path, opts)
+    case File.read(path) do
+      {:ok, <<"PK", 3, 4, _rest::binary>>} ->
+        Archive.load(path, opts)
+
+      {:ok, _bytes} ->
+        if mar?(path) do
+          {:error, [archive_error(path)]}
+        else
+          read_text(path, opts)
+        end
+
+      {:error, reason} ->
+        {:error, [file_error(path, reason)]}
     end
+  end
+
+  defp mar?(path) do
+    path |> Path.extname() |> String.downcase() == ".mar"
+  end
+
+  defp archive_error(path) do
+    %Error{
+      construct: "archive",
+      message: "archive is not a zip",
+      span: %Span{file: path, line: nil, column: nil}
+    }
   end
 
   defp read_text(path, opts) do
@@ -1080,14 +1105,14 @@ defmodule MAL.Language do
     asset(name, Enum.map(steps, &assemble_step/1), span: span_struct(span))
   end
 
-  defp assemble_step({name, kind, reaches, span}) do
+  defp assemble_step({name, kind, reaches, span, opts}) do
     attack_step(
       name,
       kind,
       Enum.map(reaches, fn {role, step, reach_span} ->
         %Reach{role: role, step: step, span: span_struct(reach_span)}
       end),
-      span: span_struct(span)
+      [span: span_struct(span)] ++ opts
     )
   end
 

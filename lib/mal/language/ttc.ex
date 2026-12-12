@@ -5,7 +5,7 @@ defmodule MAL.Language.TTC do
   @spec parse(nil | String.t() | map()) :: {:ok, nil | map()} | {:error, String.t()}
   def parse(nil), do: {:ok, nil}
 
-  def parse(%{"type" => _} = compiled), do: {:ok, compiled}
+  def parse(%{"type" => type} = compiled) when is_binary(type), do: normalize(type, compiled)
 
   def parse(text) when is_binary(text) do
     case expression(skip(text)) do
@@ -90,8 +90,8 @@ defmodule MAL.Language.TTC do
   defp power(left, text) do
     case operator(text, ["^"]) do
       {:ok, op, rest} ->
-        case unary(rest) do
-          {:ok, right, rest} -> power(binary(op, left, right), rest)
+        case factor(rest) do
+          {:ok, right, rest} -> {:ok, binary(op, left, right), rest}
           :error -> :error
         end
 
@@ -121,8 +121,7 @@ defmodule MAL.Language.TTC do
 
   defp call(function, text) do
     if String.starts_with?(skip(text), "(") do
-      arguments(skip(drop(skip(text), "(")), [])
-      |> case do
+      case arguments(skip(drop(skip(text), "("))) do
         {:ok, args, rest} ->
           {:ok, %{"type" => "function", "name" => function, "arguments" => args}, skip(rest)}
 
@@ -134,29 +133,28 @@ defmodule MAL.Language.TTC do
     end
   end
 
-  defp arguments(text, acc) do
-    text = skip(text)
+  defp arguments(text), do: argument(skip(text), [], :optional)
 
-    cond do
-      String.starts_with?(text, ")") ->
-        {:ok, Enum.reverse(acc), drop(text, ")")}
+  defp argument(")" <> rest, acc, expect) when expect in [:optional, :separator] do
+    {:ok, Enum.reverse(acc), rest}
+  end
 
-      acc != [] and String.starts_with?(text, ",") ->
-        arguments(skip(drop(text, ",")), acc)
+  defp argument("," <> rest, acc, :separator), do: argument(skip(rest), acc, :required)
 
-      true ->
-        case number(text) do
-          {:ok, %{"type" => "number", "value" => value}, rest} ->
-            arguments(skip(rest), [value | acc])
+  defp argument(text, acc, expect) when expect in [:optional, :required] do
+    case number(text) do
+      {:ok, %{"type" => "number", "value" => value}, rest} ->
+        argument(skip(rest), [value | acc], :separator)
 
-          _other ->
-            :error
-        end
+      _other ->
+        :error
     end
   end
 
+  defp argument(_text, _acc, _expect), do: :error
+
   defp number(text) do
-    case Regex.run(~r/\A\d+(?:\.\d+)?/, text) do
+    case Regex.run(~r/\A(?:\d+\.\d*|\.\d+|\d+)/, text) do
       [token] ->
         {:ok, %{"type" => "number", "value" => to_float(token)}, drop(text, token)}
 
@@ -205,7 +203,30 @@ defmodule MAL.Language.TTC do
   end
 
   defp to_float(token) do
-    {value, ""} = Float.parse(token)
+    token = if String.starts_with?(token, "."), do: "0" <> token, else: token
+    {value, ""} = token |> String.trim_trailing(".") |> Float.parse()
     value
   end
+
+  defp normalize("number", %{"value" => value}) when is_number(value) do
+    {:ok, %{"type" => "number", "value" => value}}
+  end
+
+  defp normalize("function", %{"name" => name, "arguments" => args})
+       when is_binary(name) and is_list(args) do
+    if Enum.all?(args, &is_number/1) do
+      {:ok, %{"type" => "function", "name" => name, "arguments" => args}}
+    else
+      {:error, "invalid time-to-compromise #{inspect(%{"name" => name})}"}
+    end
+  end
+
+  defp normalize(type, %{"lhs" => lhs, "rhs" => rhs})
+       when type in ~w(addition subtraction multiplication division exponentiation) do
+    with {:ok, left} <- parse(lhs), {:ok, right} <- parse(rhs) do
+      {:ok, %{"type" => type, "lhs" => left, "rhs" => right}}
+    end
+  end
+
+  defp normalize(_type, other), do: {:error, "invalid time-to-compromise #{inspect(other)}"}
 end

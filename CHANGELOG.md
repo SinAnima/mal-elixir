@@ -2,9 +2,21 @@
 
 ## 0.4.0 (2026-12-10)
 
-Loads coreLang 1.0.0 as a language graph and compares it with mal-toolbox 2.11.0. `MAL.Language.project/1` now includes own children, time-to-compromise, tags, info, inheritance, requires, variables, and abstract parents. `MAL.Language.AttackStep.ttc` and `MAL.AttackGraph.Node.ttc` are the compiler map. `ttc: "Enabled"` still parses. A distribution is stored and is not sampled. A defense distribution is a validation error only when the model does not set the value. A set defense becomes `Bernoulli` of that value.
+### Breaking
 
-`MAL.Language.load/1` reads a `.mar` archive that contains `langspec.json` in mal-langspec format 1.0.0. Paths other than that entry and `icons/` are rejected, and inflation is capped. The pinned `org.mal-lang.coreLang-1.0.0.mar` matches its own compiler JSON. It differs from `main.mal` in two time-to-compromise values, six `@Override` tags, and nine `mitre` info entries. `.sCAD` and the historical model files stay unsupported.
+`MAL.Language.AttackStep.ttc` and `MAL.AttackGraph.Node.ttc` are the compiler map. Match `ttc["name"]` where 0.3.0 stored the text `"HardAndCertain"`. Asset `info` is no longer inherited from the parent. Step tags are no longer deduplicated: a child keeps its tags and then the parent's.
+
+### Added
+
+Loads coreLang 1.0.0 as a language graph and compares it with mal-toolbox 2.11.0. `MAL.Language.project/1` now includes own children, time-to-compromise, tags, info, inheritance, requires, variables, and abstract parents. `ttc: "Enabled"` still parses. A distribution is stored and is not sampled. A set defense becomes `Bernoulli` of that value. The distribution is an error only when the model does not set the value.
+
+`MAL.Language.load/1` reads an archive when the file starts with the zip local signature, and a `.mar` path in any case that is not a zip is an archive error. The archive contains `langspec.json` in mal-langspec format 1.0.0. Paths other than that entry and `icons/` are rejected. `:max_bytes` caps the file. `:max_inflated_bytes` caps `langspec.json` after inflation and defaults to 1_048_576. A bad CRC-32, a corrupt deflate stream, a document that is not an object, and an asset in an unknown category are errors. `risk` is stored on `cia` as the letters C, I, and A joined by `", "`. The text path keeps the source spacing.
+
+A time-to-compromise the compiler rejects now fails to load: unknown names, the wrong arity, a parameter outside its range, `Enabled` or `Disabled` on `|` and `&`, `Bernoulli` or `EasyAndUncertain` under `-`, `/`, or `^`, and any time-to-compromise on an existence or absence step. `^` is right-associative. `.5` and `5.` are accepted. `Enabled()` is accepted.
+
+`step/3` forwards `ttc`, `tags`, `cia`, `info`, and `append`. Reaches stay one hop. `:existence` and `:absence` stay in the text frontend.
+
+The pinned `org.mal-lang.coreLang-1.0.0.mar` matches its own compiler JSON. It differs from `main.mal` in two time-to-compromise values, six `@Override` tags, and nine `mitre` info entries. `.sCAD` and the historical model files stay unsupported.
 
 `MAL.AttackGraph` adds `viable`, the mal-simulator 3.3.1 viability pass with sampling off. It is not the reached set: a step with no parents is viable, and a defense is enabled only at `1.0` or an unset `[Enabled]`. The simple example matches 545 nodes, 783 edges, 159 AND groups, every node time-to-compromise, and 459 viable names. The toolbox application model matches 142 nodes and 134 viable names. A model may omit `attackers`.
 

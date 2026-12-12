@@ -23,6 +23,12 @@ Mix.install(
 {:ok, application} = MAL.Language.fetch_asset(language, "Application")
 true = Enum.any?(MAL.Language.steps(application), &(&1.name == "reverseReach"))
 
+{:ok, archive} =
+  MAL.Language.load("test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar")
+
+{:ok, archived} = MAL.Language.fetch_asset(archive, "Application")
+true = Enum.any?(MAL.Language.steps(archived), &(&1.name == "reverseReach"))
+
 {:ok, model} = MAL.Model.load("test/fixtures/upstream/mal-toolbox/application_model.yml")
 {:ok, graph} = MAL.AttackGraph.generate(model, language)
 {:ok, from} = MAL.AttackGraph.fetch(graph, 0, "reverseReach")
@@ -52,4 +58,19 @@ ttc = hd(hd(hd(small.categories).assets).steps).ttc
 "multiplication" = ttc["type"]
 "Exponential" = ttc["lhs"]["name"]
 "Bernoulli" = ttc["rhs"]["name"]
+```
+
+## A rejected time-to-compromise
+
+An unknown distribution name fails to load. The error construct is `ttc`.
+
+```elixir
+{:error, [rejected]} =
+  MAL.Language.load_string("""
+  #id: "x"
+  #version: "1.0.0"
+  category C { asset A { | s [Exponentail(0.1)] } }
+  """)
+
+"ttc" = rejected.construct
 ```

@@ -2,12 +2,27 @@
 
 Version 0.4.0 loads coreLang 1.0.0 as the threat vocabulary and grounds the mal-toolbox models that use it. Time-to-compromise is the compiler value. It is not sampled.
 
-`MAL.Language.load/1` reads `main.mal`, which includes the rest of the language. The same function reads a `.mar` archive whose `langspec.json` is mal-langspec format 1.0.0.
+`MAL.Language.load/1` reads `main.mal`, which includes the rest of the language. The same function reads `org.mal-lang.coreLang-1.0.0.mar`. A file that starts with the zip signature is that archive. A `.mar` path that is not a zip is an archive error.
 
 ```elixir
 {:ok, language} = MAL.Language.load("test/fixtures/upstream/coreLang/main.mal")
 {:ok, application} = MAL.Language.fetch_asset(language, "Application")
 true = Enum.any?(MAL.Language.steps(application), &(&1.name == "reverseReach"))
+
+{:ok, archive} =
+  MAL.Language.load("test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar")
+
+{:ok, archived} = MAL.Language.fetch_asset(archive, "Application")
+true = Enum.any?(MAL.Language.steps(archived), &(&1.name == "reverseReach"))
+
+{:error, [rejected]} =
+  MAL.Language.load_string("""
+  #id: "x"
+  #version: "1.0.0"
+  category C { asset A { | s [Exponentail(0.1)] } }
+  """)
+
+"ttc" = rejected.construct
 ```
 
 `Application` is one of the 19 assets. `reverseReach` is an attack step on that asset. The association `AppExecution` is how one application executes another: field `appExecutedApps` on the host, field `hostApp` on the executed application.

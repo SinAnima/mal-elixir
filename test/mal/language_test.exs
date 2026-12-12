@@ -4,6 +4,7 @@ defmodule MAL.LanguageTest do
   alias MAL.CompilerProjection
   alias MAL.Language
   alias MAL.Language.Error
+  alias MAL.Language.TTC
 
   @association "test/fixtures/upstream/mal-toolbox/association_lang.mal"
   @association_json "test/fixtures/upstream/mal-toolbox/association_lang.json"
@@ -92,6 +93,76 @@ defmodule MAL.LanguageTest do
     assert error.message =~ "invalid time-to-compromise"
   end
 
+  test "time-to-compromise uses the compiler sentences" do
+    assert {:error, [error]} = load_step("| s [Exponentail(0.1)]")
+    assert error.construct == "ttc"
+    assert error.message =~ "A.s: Distribution Exponentail is not supported"
+    assert error.span.line
+
+    assert {:error, [range]} = load_step("| s [Bernoulli(7)]")
+    assert range.construct == "ttc"
+
+    assert range.message =~
+             "7.0 is not in valid range '0 <= probability <= 1', for Bernoulli distribution"
+
+    assert ttc_message("# d [Exponential(0.1)]") =~
+             "Defense A.d may only have 'Enabled', 'Disabled', or 'Bernoulli(p)' as TTC"
+
+    assert ttc_message("# d [1 + Bernoulli(0.5)]") =~
+             "Defense A.d may not have advanced TTC expressions"
+
+    assert ttc_message("| s [Enabled]") =~
+             "Distributions 'Enabled' or 'Disabled' may not be used as TTC values in '&' and '|' attack steps"
+
+    assert ttc_message("| s [1 - Bernoulli(0.5)]") =~
+             "TTC distribution 'Bernoulli' is not available in subtraction, division or exponential expressions."
+
+    assert ttc_message("E e [Exponential(0.1)] <- s\n    | s") =~
+             "Attack step of type 'exist' must not have TTC"
+
+    assert ttc_message("!E e [Zero]\n    | s") =~
+             "Attack step of type 'notExist' must not have TTC"
+  end
+
+  test "named distributions accept empty parentheses" do
+    assert {:ok, _} = load_step("# d [Enabled()]")
+    assert {:ok, _} = load_step("| s [HardAndCertain()]")
+    assert {:ok, _} = load_step("| s [EasyAndCertain]")
+  end
+
+  test "exponentiation is right associative and accepts a leading or trailing dot" do
+    assert {:ok, %{"rhs" => %{"type" => "exponentiation"}}} = TTC.parse("2^3^2")
+    assert {:ok, %{"type" => "number", "value" => 0.5}} = TTC.parse(".5")
+    assert {:ok, %{"type" => "number", "value" => 5.0}} = TTC.parse("5.")
+    assert {:error, _} = TTC.parse(%{"type" => "bogus"})
+  end
+
+  test "distribution arguments require commas and reject a trailing comma" do
+    for text <- ["Binomial(10 0.1)", "Gamma(1,,2)", "Exponential(0.1,)"] do
+      assert {:error, [error]} = load_step("| s [#{text}]")
+      assert error.construct == "syntax"
+    end
+  end
+
+  test "a langspec string time-to-compromise is checked like the compiler" do
+    spec =
+      langspec(%{
+        "assets" => [
+          %{
+            "name" => "A",
+            "category" => "C",
+            "isAbstract" => false,
+            "attackSteps" => [%{"name" => "s", "type" => "or", "ttc" => "Bernoulli(7)"}]
+          }
+        ]
+      })
+
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "ttc"
+    assert error.message =~ "A.s"
+    assert error.message =~ "Bernoulli"
+  end
+
   test "an archive rejects a bad langspec, a lying size, and too many entries" do
     bad = zip_mar([{"langspec.json", "not-json"}])
     assert {:error, [%Error{construct: "archive", message: message}]} = Language.load(bad)
@@ -109,7 +180,7 @@ defmodule MAL.LanguageTest do
     lied = shrink_declared!(padded, "langspec.json", 32)
 
     assert {:error, [%Error{construct: "archive", message: over}]} =
-             Language.load(lied, max_bytes: 1_000)
+             Language.load(lied, max_inflated_bytes: 1_000)
 
     assert over =~ "exceeds"
 
@@ -134,6 +205,164 @@ defmodule MAL.LanguageTest do
     assert {:error, [error]} = Language.load(path)
     assert error.construct == "archive"
     assert error.message =~ "langspec.json or icons/"
+  end
+
+  test "a langspec rejects a document that is not an object" do
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", "[]"}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "must be an object"
+  end
+
+  test "a langspec rejects an asset without attackSteps" do
+    spec =
+      langspec(%{
+        "assets" => [%{"name" => "Host", "category" => "C", "isAbstract" => false}]
+      })
+
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "asset Host"
+    assert error.message =~ "attackSteps"
+  end
+
+  test "a langspec rejects an asset that is not an object" do
+    spec = langspec(%{"assets" => ["Host"]})
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "asset must be an object"
+  end
+
+  test "a langspec rejects a category without a name" do
+    spec = langspec(%{"categories" => [%{"meta" => %{}}]})
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "category name"
+  end
+
+  test "a langspec rejects a define value that is not a string or a number" do
+    spec = langspec(%{"defines" => %{"id" => "x", "version" => "1.0.0", "note" => %{"a" => 1}}})
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "define note"
+  end
+
+  test "a langspec rejects an association without a multiplicity" do
+    spec =
+      langspec(%{
+        "associations" => [
+          %{
+            "name" => "Link",
+            "leftAsset" => "A",
+            "leftField" => "b",
+            "rightAsset" => "B",
+            "rightField" => "a"
+          }
+        ]
+      })
+
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "association Link"
+    assert error.message =~ "multiplicity"
+  end
+
+  test "a langspec rejects an asset in an unknown category" do
+    spec =
+      langspec(%{
+        "assets" => [
+          %{
+            "name" => "Host",
+            "category" => "Missing",
+            "isAbstract" => false,
+            "attackSteps" => []
+          }
+        ]
+      })
+
+    assert {:error, [error]} = Language.load(zip_mar([{"langspec.json", spec}]))
+    assert error.construct == "langspec"
+    assert error.message =~ "asset Host"
+    assert error.message =~ "unknown category"
+  end
+
+  test "archive risk letters match the CIA tags in main.mal" do
+    {:ok, text} = Language.load("test/fixtures/upstream/coreLang/main.mal")
+
+    {:ok, archive} =
+      Language.load("test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar")
+
+    declared = risk_steps()
+
+    assert length(declared) == 29
+    assert Enum.all?(declared, &Map.has_key?(cia_sets(text), &1))
+    assert cia_sets(text) == cia_sets(archive)
+
+    stored =
+      for asset <- Language.assets(archive),
+          step <- asset.steps,
+          step.cia,
+          do: step.cia
+
+    assert "C, I, A" in stored
+
+    assert Enum.all?(
+             stored,
+             &(&1 == Enum.join(Regex.scan(~r/[CIA]/, &1) |> List.flatten(), ", "))
+           )
+  end
+
+  test "an archive rejects a duplicate entry name" do
+    body = langspec(%{})
+    path = zip_mar([{"langspec.json", body}, {"icons/a", "x"}])
+    duplicated = duplicate_entry!(path, "icons/a")
+
+    assert {:error, [error]} = Language.load(duplicated)
+    assert error.construct == "archive"
+    assert error.message =~ "unique"
+  end
+
+  test "an archive rejects a deflate stream that is not valid" do
+    path = zip_mar([{"langspec.json", langspec(%{})}], compress: :all)
+    corrupt = patch_local!(path, "langspec.json", &corrupt_deflate/1)
+
+    assert {:error, [error]} = Language.load(corrupt)
+    assert error.construct == "archive"
+    assert error.message =~ "deflate"
+  end
+
+  test "an archive rejects a CRC mismatch that still decodes as JSON" do
+    path = zip_mar([{"langspec.json", langspec(%{})}])
+    flipped = patch_central_crc!(path, "langspec.json")
+
+    assert {:error, [error]} = Language.load(flipped)
+    assert error.construct == "archive"
+    assert error.message =~ "CRC-32"
+  end
+
+  test "an archive rejects a local header whose name does not match" do
+    path = zip_mar([{"langspec.json", langspec(%{})}])
+    renamed = patch_local_name!(path, "langspec.json", "langspec.jsoN")
+
+    assert {:error, [error]} = Language.load(renamed)
+    assert error.construct == "archive"
+    assert error.message =~ "local header"
+  end
+
+  test "a zip is an archive whatever its extension" do
+    source = zip_mar([{"langspec.json", langspec(%{})}])
+    upper = Path.join(System.tmp_dir!(), "mal-upper-#{System.unique_integer([:positive])}.MAR")
+    other = Path.join(System.tmp_dir!(), "mal-zip-#{System.unique_integer([:positive])}.txt")
+    plain = Path.join(System.tmp_dir!(), "mal-plain-#{System.unique_integer([:positive])}.mar")
+    on_exit(fn -> Enum.each([upper, other, plain], &File.rm/1) end)
+    File.cp!(source, upper)
+    File.cp!(source, other)
+    File.write!(plain, ~s(#id: "x"\n))
+
+    assert {:ok, _} = Language.load(upper)
+    assert {:ok, _} = Language.load(other)
+    assert {:error, [error]} = Language.load(plain)
+    assert error.construct == "archive"
+    assert error.message =~ "not a zip"
   end
 
   test "exampleLang loads defenses and stores time-to-compromise text" do
@@ -634,6 +863,84 @@ defmodule MAL.LanguageTest do
     assert message =~ "Field s previously defined as an attack step"
   end
 
+  test "a macro step with ttc and tags matches the text frontend" do
+    previous = Code.get_compiler_option(:ignore_module_conflict)
+    Code.put_compiler_option(:ignore_module_conflict, true)
+
+    [{mod, _bin}] =
+      Code.compile_string("""
+      defmodule MacroStepFields do
+        use MAL.Language
+
+        define id: "demo", version: "1.0.0"
+
+        category "System" do
+          asset "Machine" do
+            step :compromise, :and
+
+            step :connect, :or,
+              reaches: ["compromise"],
+              ttc: "EasyAndCertain",
+              tags: ["Account"],
+              cia: "C, A",
+              append: true
+          end
+        end
+      end
+      """)
+
+    Code.put_compiler_option(:ignore_module_conflict, previous)
+
+    {:ok, text} =
+      Language.load_string("""
+      #id: "demo"
+      #version: "1.0.0"
+      category System {
+        asset Machine {
+          & compromise
+          | connect @Account {C, A} [EasyAndCertain] +> compromise
+        }
+      }
+      """)
+
+    {:ok, macro_asset} = Language.fetch_asset(mod.language(), "Machine")
+    {:ok, text_asset} = Language.fetch_asset(text, "Machine")
+    [macro_step] = Enum.filter(Language.steps(macro_asset), &(&1.name == "connect"))
+    [text_step] = Enum.filter(Language.steps(text_asset), &(&1.name == "connect"))
+
+    assert step_fields(macro_step) == step_fields(text_step)
+  end
+
+  test "the macro rejects an unknown step option and an existence step" do
+    assert_raise CompileError, ~r/does not accept :bogus/, fn ->
+      defmodule BadStepOption do
+        use MAL.Language
+
+        define id: "x", version: "1.0.0"
+
+        category "C" do
+          asset "A" do
+            step "s", :or, bogus: true
+          end
+        end
+      end
+    end
+
+    assert_raise ArgumentError, ~r/text-only/, fn ->
+      defmodule ExistenceStep do
+        use MAL.Language
+
+        define id: "x", version: "1.0.0"
+
+        category "C" do
+          asset "A" do
+            step "s", :existence
+          end
+        end
+      end
+    end
+  end
+
   test "a repeated far field is rejected" do
     assert {:error, [%Error{construct: "field", message: message}]} =
              Language.load_string("""
@@ -867,13 +1174,174 @@ defmodule MAL.LanguageTest do
     assert_raise ArgumentError, ~r/no #id define/, fn -> Language.project(language) end
   end
 
-  defp zip_mar(entries) do
+  defp step_fields(step) do
+    %{
+      name: step.name,
+      kind: step.kind,
+      tags: step.tags,
+      cia: step.cia,
+      ttc: step.ttc,
+      append: step.append,
+      reaches: Enum.map(step.reaches, & &1.step)
+    }
+  end
+
+  defp load_step(step) do
+    Language.load_string("""
+    #id: "x"
+    #version: "1.0.0"
+    category C {
+      asset A {
+        #{step}
+      }
+    }
+    """)
+  end
+
+  defp ttc_message(step) do
+    assert {:error, errors} = load_step(step)
+    error = Enum.find(errors, &(&1.construct == "ttc"))
+    error.message
+  end
+
+  defp risk_steps do
+    {:ok, [{_name, json}]} =
+      :zip.extract(
+        ~c"test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar",
+        [:memory, {:file_list, [~c"langspec.json"]}]
+      )
+
+    spec = Jason.decode!(json)
+
+    for asset <- spec["assets"],
+        step <- asset["attackSteps"],
+        risk = step["risk"],
+        is_map(risk),
+        risk["isConfidentiality"] or risk["isIntegrity"] or risk["isAvailability"] do
+      {asset["name"], step["name"]}
+    end
+  end
+
+  defp cia_sets(language) do
+    for asset <- Language.assets(language),
+        step <- asset.steps,
+        step.cia,
+        into: %{} do
+      {{asset.name, step.name}, Regex.scan(~r/[CIA]/, step.cia) |> List.flatten()}
+    end
+  end
+
+  defp zip_mar(entries, options \\ []) do
     files = Enum.map(entries, fn {name, body} -> {String.to_charlist(name), body} end)
-    {:ok, {_name, bytes}} = :zip.create(~c"archive.mar", files, [:memory])
+    zip_options = [:memory | zip_options(options)]
+
+    {:ok, {_name, bytes}} = :zip.create(~c"archive.mar", files, zip_options)
+
+    write_mar(bytes)
+  end
+
+  defp zip_options(compress: :all), do: [{:compress, :all}]
+  defp zip_options([]), do: []
+
+  defp langspec(overrides) do
+    %{
+      "formatVersion" => "1.0.0",
+      "defines" => %{"id" => "x", "version" => "1.0.0"},
+      "categories" => [%{"name" => "C"}],
+      "assets" => [],
+      "associations" => []
+    }
+    |> Map.merge(overrides)
+    |> Jason.encode!()
+  end
+
+  defp write_mar(bytes) do
     path = Path.join(System.tmp_dir!(), "mal-mar-#{System.unique_integer([:positive])}.mar")
     File.write!(path, bytes)
     on_exit(fn -> File.rm(path) end)
     path
+  end
+
+  defp duplicate_entry!(path, name) do
+    bytes = File.read!(path)
+    at = central_at(bytes, name, 0)
+    header = central_slice(bytes, at)
+    {eocd, _} = :binary.match(bytes, "PK\x05\x06")
+    <<head::binary-size(^eocd), record::binary>> = bytes
+    write_mar(head <> header <> bump_eocd(record, byte_size(header)))
+  end
+
+  defp bump_eocd(
+         <<sig::binary-size(4), disk::16-little, cd_disk::16-little, entries::16-little,
+           total::16-little, size::32-little, offset::32-little, rest::binary>>,
+         added
+       ) do
+    <<sig::binary, disk::16-little, cd_disk::16-little, entries + 1::16-little,
+      total + 1::16-little, size + added::32-little, offset::32-little, rest::binary>>
+  end
+
+  defp central_slice(bytes, at) do
+    name_len = integer_at(bytes, at + 28, 2)
+    extra_len = integer_at(bytes, at + 30, 2)
+    comment_len = integer_at(bytes, at + 32, 2)
+    binary_part(bytes, at, 46 + name_len + extra_len + comment_len)
+  end
+
+  defp central_at(bytes, name, offset) do
+    {at, _} = :binary.match(bytes, "PK\x01\x02", scope: {offset, byte_size(bytes) - offset})
+    name_len = integer_at(bytes, at + 28, 2)
+    entry = binary_part(bytes, at + 46, name_len)
+
+    if entry == name do
+      at
+    else
+      central_at(bytes, name, at + 4)
+    end
+  end
+
+  defp integer_at(bytes, offset, size) do
+    bytes |> binary_part(offset, size) |> :binary.decode_unsigned(:little)
+  end
+
+  defp patch_local!(path, name, fun) do
+    bytes = File.read!(path)
+    offset = local_offset(bytes, name)
+
+    <<_sig::binary-size(4), _version::16-little, _flag::16-little, _method::16-little,
+      _time::16-little, _date::16-little, _crc::32-little, comp::32-little, _uncomp::32-little,
+      name_len::16-little, extra_len::16-little>> = binary_part(bytes, offset, 30)
+
+    start = offset + 30 + name_len + extra_len
+    data = binary_part(bytes, start, comp)
+    patched = fun.(data)
+    write_mar(replace_span(bytes, start, data, patched))
+  end
+
+  defp patch_central_crc!(path, name) do
+    bytes = File.read!(path)
+    at = central_at(bytes, name, 0)
+    <<head::binary-size(^at), prefix::binary-size(16), _crc::32-little, tail::binary>> = bytes
+    write_mar(head <> prefix <> <<0::32-little>> <> tail)
+  end
+
+  defp corrupt_deflate(<<byte, rest::binary>>), do: <<Bitwise.bxor(byte, 0xFF), rest::binary>>
+
+  defp patch_local_name!(path, name, renamed) do
+    bytes = File.read!(path)
+    offset = local_offset(bytes, name)
+    start = offset + 30
+    write_mar(replace_span(bytes, start, name, renamed))
+  end
+
+  defp local_offset(bytes, name) do
+    at = central_at(bytes, name, 0)
+    integer_at(bytes, at + 42, 4)
+  end
+
+  defp replace_span(bytes, start, old, patched) do
+    old_size = byte_size(old)
+    <<head::binary-size(^start), _old::binary-size(^old_size), tail::binary>> = bytes
+    head <> patched <> tail
   end
 
   defp shrink_declared!(path, name, size) do

@@ -44,7 +44,7 @@ Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay 
 | Override `->` and append `+>` | `attackstep_override.mal`; coreLang `+>` | verified. `inheritance fixtures resolve extends and append`. A redeclared step with no arrow keeps the parent reaches |
 | `let` and calls | coreLang | verified. The coreLang load. A call is an asset expression |
 | Info strings | coreLang | verified. Stored on the asset, category, association, or step |
-| Defense `#` | exampleLang `encrypted`; coreLang | partial. `exampleLang loads defenses and stores time-to-compromise text`. `0.0` is off and is a reached fact, including on `[Enabled]`. A value in `(0.0, 1.0]` is on. An unset `[Enabled]` defense is on. An unset `[Disabled]` defense, or a defense with no annotation, is off. `Bernoulli` and any other defense TTC text is a validation error. Reachability has no mal-toolbox oracle |
+| Defense `#` | exampleLang `encrypted`; coreLang | partial. `exampleLang loads defenses and stores time-to-compromise text`. `0.0` is off and is a reached fact, including on `[Enabled]`. A value in `(0.0, 1.0]` is on. An unset `[Enabled]` defense is on. An unset `[Disabled]` defense, or a defense with no annotation, is off. A set model value is `Bernoulli` of that value. The distribution is an error only when the value is unset. Reachability has no mal-toolbox oracle |
 | TTC text | exampleLang `crack`; coreLang | verified. Stage 04 stores the compiler map. It is not sampled |
 | Existence `E` / `!E` and `<-` | coreLang | verified. The attack-graph test `existence and absence follow whether the requirement matches` |
 | Multi-hop, `*`, `\/`, `/\`, `-`, and type filters | coreLang `propagateOneCredentialCompromised` | verified. The coreLang test and `transitive reaches, lets, and type filters ground the same assets` |
@@ -72,8 +72,8 @@ The toolbox languages `set_ops`, `set_ops_adv`, `set_ops_collect_left`, `transit
 | Feature | Where it appears | Status |
 | --- | --- | --- |
 | coreLang language graph | `main.mal` compile, 814424 bytes, sha256 `aa2147a2f22e1014fe200c75a147c6356f4ad009859f3924ba16a4918e4ebaff` | verified. Steps, own children, time-to-compromise, tags, info, inheritance, requires, variables, and associations |
-| `.mar` langspec 1.0.0 | the pinned archive above | verified. Entry names are `langspec.json` and `icons/`. Other paths, duplicate names, a lying uncompressed size, and an over-long entry are rejected |
-| Time-to-compromise structure | `prob_dists.mal`; coreLang `Exponential`, `HardAndUncertain`, `VeryHardAndUncertain`, `EasyAndCertain`, `Enabled`, `Disabled` | verified. Functions, numbers, and `+ - * / ^`. Text outside that grammar is a syntax error. Nothing is sampled |
+| `.mar` langspec 1.0.0 | the pinned archive above | verified. A file that starts with the zip local signature is an archive. A `.mar` path that is not a zip is an archive error. Entry names are `langspec.json` and `icons/`. Duplicate names, a bad CRC-32, a corrupt deflate stream, a local header whose name does not match, a lying uncompressed size, an over-long entry, a document that is not an object, and an asset in an unknown category are rejected. `risk` is stored as `cia` with the letters C, I, and A joined by `", "`. The text path keeps the source spacing. `risk: null` and an all-false risk are `cia: nil` |
+| Time-to-compromise structure | `prob_dists.mal`; coreLang `Exponential`, `HardAndUncertain`, `VeryHardAndUncertain`, `EasyAndCertain`, `Enabled`, `Disabled` | verified. Names, arity, and ranges match the compiler. A defense is `Enabled`, `Disabled`, or `Bernoulli(p)`. `Enabled` and `Disabled` are rejected on `|` and `&`. `Bernoulli` and `EasyAndUncertain` are rejected under `-`, `/`, and `^`. An existence or absence step with a time-to-compromise is rejected. Arguments need a comma and may not trail one. `^` is right-associative. `.5` and `5.` are accepted. `Enabled()` is accepted. Text outside that grammar is a syntax error. Nothing is sampled |
 | Node time-to-compromise | `simple_example_attackgraph.yml`, all 545 nodes | verified. A set defense is `Bernoulli` of the model value. Seven nodes in that file |
 | Simple example graph | 545 nodes, 783 edges, 159 AND groups | verified. Same structural comparison as Stage 02, plus time-to-compromise |
 | Application model | `application_model.yml`, 142 nodes | verified. `the toolbox application model matches a fresh coreLang attack graph`. The 1.0.4 `attack_graph.json` has the same nodes, children, types, and time-to-compromise |
@@ -81,6 +81,8 @@ The toolbox languages `set_ops`, `set_ops_adv`, `set_ops_collect_left`, `transit
 | Reachability from an entry point | the 2.11.0 serializer writes no reached field | partial. `reached` is still the entry-point fixpoint. There is no toolbox reached fixture. Issue 79 is closed |
 | `.sCAD` and historical models | `example_model.sCAD`, `scad_equivalent_model.yml`, `simple_example_model_0.0.38.json`, `_0.1.8.yml`, `_0.2.0.yml` | unsupported. No 2.11.0 test loads them. `upgrade-model` is not implemented |
 | DynaMAL, detectors, trainingLang, wiperLang | the toolbox DynaMAL fixtures | unsupported. The same construct errors as Stage 02 |
+
+`step/3` forwards `ttc`, `tags`, `cia`, `info`, and `append`. Reaches stay one hop. `:existence` and `:absence` stay in the text, which is where `<-` preconditions are written.
 
 ## Deferred
 

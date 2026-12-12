@@ -9,6 +9,7 @@ defmodule MAL.Language.Validator do
   alias MAL.Language.Error
   alias MAL.Language.Expr
   alias MAL.Language.Reach
+  alias MAL.Language.TTC.Rules
 
   @version_pattern ~r/^\d+\.\d+\.\d+/
 
@@ -54,6 +55,7 @@ defmodule MAL.Language.Validator do
         check_associations(language, assets) ++
         field_errors ++
         check_reaches(language, assets, fields) ++
+        ttc_errors(language) ++
         name_errors(language)
 
     sort_errors(errors)
@@ -566,6 +568,19 @@ defmodule MAL.Language.Validator do
       %Error{span: nil} -> {0, 0, 0}
       %Error{span: span} -> {1, span.line, span.column || 0}
     end)
+  end
+
+  defp ttc_errors(language) do
+    Enum.flat_map(Language.assets(language), fn asset ->
+      Enum.flat_map(asset.steps, &ttc_error(asset.name, &1))
+    end)
+  end
+
+  defp ttc_error(asset, step) do
+    case Rules.reject(step.kind, step.ttc, asset, step.name) do
+      nil -> []
+      message -> [error("ttc", message, step.span)]
+    end
   end
 
   defp error(construct, message, span) do
