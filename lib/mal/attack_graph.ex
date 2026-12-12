@@ -22,6 +22,12 @@ defmodule MAL.AttackGraph do
   derivation of a reached fact, the grounded body of a conjunction, and
   a cycle as a node that is not itself a proof.
 
+  `viable` is the mal-simulator viability pass with sampling off and no
+  impossible steps. It is not the reached set. A step with no parents
+  is viable, and an unseeded cycle stays viable. A defense counts as
+  enabled only when its value is `1.0` or its unset annotation is
+  `[Enabled]`.
+
   ## Fields
 
   - `nodes` is the list of `MAL.AttackGraph.Node`, in id order.
@@ -30,6 +36,7 @@ defmodule MAL.AttackGraph do
   - `defenses` maps a defense node id to its float value. A missing model
     value is `nil`.
   - `reached` is the set of reached node ids.
+  - `viable` is the set of viable node ids.
   - `provenance` maps a reached node id to a list of
     `%{rule_id, grounds, cycle}`.
 
@@ -59,6 +66,7 @@ defmodule MAL.AttackGraph do
   alias MAL.AttackGraph.Error
   alias MAL.AttackGraph.Ground
   alias MAL.AttackGraph.Node
+  alias MAL.AttackGraph.Viability
   alias MAL.Language
   alias MAL.Language.Inheritance
   alias MAL.Model
@@ -70,6 +78,7 @@ defmodule MAL.AttackGraph do
             groups: [],
             defenses: %{},
             reached: MapSet.new(),
+            viable: MapSet.new(),
             provenance: %{}
 
   @typedoc "One derivation of a reached fact."
@@ -86,6 +95,7 @@ defmodule MAL.AttackGraph do
           groups: [%{id: non_neg_integer(), members: [non_neg_integer()]}],
           defenses: %{optional(non_neg_integer()) => float() | nil},
           reached: MapSet.t(non_neg_integer()),
+          viable: MapSet.t(non_neg_integer()),
           provenance: %{optional(non_neg_integer()) => [derivation()]}
         }
 
@@ -259,6 +269,7 @@ defmodule MAL.AttackGraph do
            groups: groups(nodes),
            defenses: defenses,
            reached: reached,
+           viable: Viability.calculate(nodes, defenses),
            provenance: provenance
          }}
 

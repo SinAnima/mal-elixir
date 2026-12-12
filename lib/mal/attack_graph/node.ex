@@ -13,7 +13,10 @@ defmodule MAL.AttackGraph.Node do
   - `children` are the consequence node ids, sorted.
   - `existence` is `true` when an existence requirement matches an
     instance, `false` when it does not, and `nil` for every other kind.
-  - `tags` and `ttc` are copied from the language step. `ttc` is not sampled.
+  - `tags` are copied from the language step. `ttc` is the compiler
+    value. A defense whose value is set in the model uses
+    `%{"type" => "function", "name" => "Bernoulli", "arguments" => [value]}`.
+    `ttc` is not sampled.
 
   ## Example
 
@@ -49,6 +52,6 @@ defmodule MAL.AttackGraph.Node do
           children: [non_neg_integer()],
           existence: boolean() | nil,
           tags: [String.t()],
-          ttc: String.t() | nil
+          ttc: map() | nil
         }
 end

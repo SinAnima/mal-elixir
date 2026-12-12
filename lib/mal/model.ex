@@ -188,7 +188,7 @@ defmodule MAL.Model do
 
   `path` is a `.yml`, `.yaml`, or `.json` file in the mal-toolbox shape.
   Integer ids may be written as strings in JSON. They are stored as
-  integers.
+  integers. A missing `attackers` object is an empty list.
 
   ## Returns
 

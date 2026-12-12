@@ -128,7 +128,7 @@ defmodule MAL.Model.Decode do
     end
   end
 
-  defp attackers(:error), do: {:error, [error("syntax", "model is missing attackers")]}
+  defp attackers(:error), do: {:ok, []}
 
   defp attackers(map) when is_map(map) do
     map

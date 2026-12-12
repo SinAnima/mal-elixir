@@ -2,7 +2,7 @@
 
 ## Section
 
-This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then stores a time-to-compromise annotation.
+This notebook builds the derived exampleLang subset: Machine, Credentials, and Network, an AND step, and the Communication, Storage, and Access associations. It then reads an error.
 
 The install below uses this repository. After the package is published, switch it to `{:mal, "~> 0.1.0"}`. Livebook ships Hex 2.7, which aborts the fetch of `nimble_parsec` when a stored API key cannot be exchanged for an OAuth token. The empty Hex home below keeps that key out of a public install.
 
@@ -113,12 +113,12 @@ true = is_nil(missing.span)
 "limit" = limit.construct
 ```
 
-## Time to compromise
+## An error
 
-`[HardAndCertain]` is stored on the step. It is not sampled, and it is not a load error.
+An unknown distribution name is a time-to-compromise error. The error names the construct and the line.
 
 ```elixir
-{:ok, language} =
+{:error, [error]} =
   MAL.Language.load_string("""
   #id: "demo"
   #version: "1.0.0"
@@ -126,10 +126,12 @@ true = is_nil(missing.span)
   category System {
     asset Credentials {
       | crack
-        [HardAndCertain]
+        [Exponentail(0.1)]
     }
   }
   """)
 
-"HardAndCertain" = hd(hd(hd(language.categories).assets).steps).ttc
+"ttc" = error.construct
+true = is_binary(error.message)
+true = error.span.line >= 1
 ```

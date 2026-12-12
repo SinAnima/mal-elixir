@@ -70,53 +70,77 @@ defmodule MAL.Language.Inheritance do
   defp merge(child, parent) do
     %{
       child
-      | steps: merge_steps(parent.steps, child.steps),
-        lets: merge_lets(parent.lets, child.lets),
-        info: Map.merge(parent.info, child.info)
+      | steps: merge_steps(parent, child.steps),
+        lets: merge_lets(parent.lets, child.lets)
     }
   end
 
-  defp merge_steps(parent_steps, child_steps) do
-    Enum.reduce(child_steps, parent_steps, fn child, acc ->
-      overlay_step(acc, child, Enum.find_index(acc, &(&1.name == child.name)))
+  defp merge_steps(parent, child_steps) do
+    copied = Enum.map(parent.steps, &copy_step(&1, parent.name))
+
+    Enum.reduce(child_steps, copied, fn child, acc ->
+      overlay_step(acc, child, parent.name, Enum.find_index(acc, &(&1.name == child.name)))
     end)
   end
 
-  defp overlay_step(steps, child, nil), do: steps ++ [%{child | append: false}]
+  defp copy_step(step, parent_name) do
+    %{
+      step
+      | overrides: false,
+        inherits: "#{parent_name}:#{step.name}",
+        own_reaches: [],
+        own_preconditions: []
+    }
+  end
 
-  defp overlay_step(steps, child, index) do
+  defp overlay_step(steps, child, _parent_name, nil), do: steps ++ [%{child | append: false}]
+
+  defp overlay_step(steps, child, parent_name, index) do
     parent_step = Enum.at(steps, index)
-    List.replace_at(steps, index, combined_step(parent_step, child))
+    List.replace_at(steps, index, combined_step(parent_step, child, parent_name))
   end
 
-  defp combined_step(parent_step, %{append: true} = child) do
-    parent_step
-    |> inherit_step(child)
-    |> Map.put(:reaches, parent_step.reaches ++ child.reaches)
+  defp combined_step(_parent_step, %{overrides: true} = child, _parent_name) do
+    %{child | append: false, inherits: nil}
   end
 
-  defp combined_step(parent_step, %{reaches: []} = child) do
-    inherit_step(parent_step, child)
+  defp combined_step(parent_step, %{own_reaches: [_ | _]} = child, parent_name) do
+    inherit_fields(parent_step, child, parent_name, parent_step.reaches ++ child.own_reaches)
   end
 
-  defp combined_step(_parent_step, child), do: %{child | append: false}
+  defp combined_step(parent_step, child, parent_name) do
+    inherit_fields(parent_step, child, parent_name, parent_step.reaches)
+  end
 
-  defp inherit_step(parent_step, child) do
+  defp inherit_fields(parent_step, child, parent_name, reaches) do
     %{
       child
-      | reaches: parent_step.reaches,
+      | reaches: reaches,
+        own_reaches: child.own_reaches,
         append: false,
-        tags: Enum.uniq(child.tags ++ parent_step.tags),
+        overrides: false,
+        inherits: "#{parent_name}:#{child.name}",
+        tags: child.tags ++ parent_step.tags,
         info: Map.merge(child.info, parent_step.info),
-        preconditions: child.preconditions ++ parent_step.preconditions
+        preconditions: child.own_preconditions ++ parent_step.preconditions,
+        own_preconditions: child.own_preconditions
     }
   end
 
   defp merge_lets(parent_lets, child_lets) do
-    replaced = Map.new(child_lets, &{&1.name, &1})
+    replaced = Map.new(child_lets, &{&1.name, Map.put(&1, :declared, true)})
     parent_names = MapSet.new(parent_lets, & &1.name)
-    kept = Enum.map(parent_lets, fn let -> Map.get(replaced, let.name, let) end)
-    extra = Enum.reject(child_lets, &MapSet.member?(parent_names, &1.name))
+
+    kept =
+      Enum.map(parent_lets, fn let ->
+        Map.get(replaced, let.name, Map.put(let, :declared, false))
+      end)
+
+    extra =
+      child_lets
+      |> Enum.reject(&MapSet.member?(parent_names, &1.name))
+      |> Enum.map(&Map.put(&1, :declared, true))
+
     kept ++ extra
   end
 

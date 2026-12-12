@@ -1,7 +1,7 @@
 defmodule MAL.MixProject do
   use Mix.Project
 
-  @version "0.3.0"
+  @version "0.4.0"
   @source_url "https://github.com/SinAnima/mal-elixir"
 
   def project do
@@ -87,6 +87,7 @@ defmodule MAL.MixProject do
         "docs/articles/datalog-and-mal.md",
         "docs/articles/beam-semantics.md",
         "docs/articles/architectural-findings.md",
+        "docs/articles/published-language.md",
         "docs/COMPATIBILITY.md",
         "docs/UPSTREAM.md",
         "docs/guides/language.md",
@@ -94,7 +95,9 @@ defmodule MAL.MixProject do
         "docs/guides/attack-graphs.md",
         "docs/guides/threat-models.md",
         "docs/guides/reference-tooling.md",
+        "docs/guides/corelang.md",
         "docs/examples/declaring-a-language.livemd",
+        "docs/examples/corelang.livemd",
         "docs/examples/threat-model.livemd",
         "CHANGELOG.md"
       ],
@@ -105,6 +108,7 @@ defmodule MAL.MixProject do
           "docs/articles/datalog-and-mal.md",
           "docs/articles/beam-semantics.md",
           "docs/articles/architectural-findings.md",
+          "docs/articles/published-language.md",
           "docs/COMPATIBILITY.md",
           "docs/UPSTREAM.md"
         ],
@@ -113,10 +117,12 @@ defmodule MAL.MixProject do
           "docs/guides/models.md",
           "docs/guides/attack-graphs.md",
           "docs/guides/threat-models.md",
-          "docs/guides/reference-tooling.md"
+          "docs/guides/reference-tooling.md",
+          "docs/guides/corelang.md"
         ],
         "Examples & Livebooks": [
           "docs/examples/declaring-a-language.livemd",
+          "docs/examples/corelang.livemd",
           "docs/examples/threat-model.livemd"
         ],
         CHANGELOG: ["CHANGELOG.md"]

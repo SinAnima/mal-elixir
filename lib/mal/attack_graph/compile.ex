@@ -4,6 +4,7 @@ defmodule MAL.AttackGraph.Compile do
   alias ExDatalog.{Atom, Explain, Knowledge, Program, Rule, Term}
   alias MAL.AttackGraph.Error
   alias MAL.AttackGraph.Node
+  alias MAL.Language.TTC
 
   @doc false
   @spec reach([Node.t()], MapSet.t(non_neg_integer())) ::
@@ -61,7 +62,7 @@ defmodule MAL.AttackGraph.Compile do
     case Map.get(defenses, id) do
       value when value == 0.0 -> true
       value when is_number(value) and value > 0.0 and value <= 1.0 -> false
-      nil -> ttc in [nil, "Disabled"]
+      nil -> TTC.disabled?(ttc)
       _other -> false
     end
   end

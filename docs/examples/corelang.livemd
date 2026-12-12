@@ -1,0 +1,76 @@
+# coreLang
+
+## Section
+
+This notebook loads coreLang 1.0.0 and the toolbox model where Application 1 executes Application 2.
+
+```elixir
+hex_home = Path.join(System.tmp_dir!(), "mal-livebook-hex")
+File.mkdir_p!(hex_home)
+System.put_env("HEX_HOME", hex_home)
+System.delete_env("HEX_API_KEY")
+
+Mix.install(
+  [{:mal, path: Path.expand("../..", __DIR__)}],
+  lockfile: Path.expand("../../mix.lock", __DIR__)
+)
+```
+
+## Application and AppExecution
+
+```elixir
+{:ok, language} = MAL.Language.load("test/fixtures/upstream/coreLang/main.mal")
+{:ok, application} = MAL.Language.fetch_asset(language, "Application")
+true = Enum.any?(MAL.Language.steps(application), &(&1.name == "reverseReach"))
+
+{:ok, archive} =
+  MAL.Language.load("test/fixtures/upstream/mal-toolbox/org.mal-lang.coreLang-1.0.0.mar")
+
+{:ok, archived} = MAL.Language.fetch_asset(archive, "Application")
+true = Enum.any?(MAL.Language.steps(archived), &(&1.name == "reverseReach"))
+
+{:ok, model} = MAL.Model.load("test/fixtures/upstream/mal-toolbox/application_model.yml")
+{:ok, graph} = MAL.AttackGraph.generate(model, language)
+{:ok, from} = MAL.AttackGraph.fetch(graph, 0, "reverseReach")
+{:ok, to} = MAL.AttackGraph.fetch(graph, 1, "attemptReverseReach")
+true = Enum.any?(graph.edges, &(&1 == %{from: from.id, to: to.id}))
+6 = MapSet.size(graph.reached)
+134 = MapSet.size(graph.viable)
+```
+
+`reached` follows the attackers. This model has none, so the six reached nodes are existence facts and their consequences. `viable` follows the simulator's viability pass. Sampling stays off.
+
+## A distribution is data
+
+```elixir
+source = """
+#id: "x"
+#version: "1.0.0"
+category C {
+  asset A {
+    | s [Exponential(0.01) * Bernoulli(0.5)]
+  }
+}
+"""
+
+{:ok, small} = MAL.Language.load_string(source)
+ttc = hd(hd(hd(small.categories).assets).steps).ttc
+"multiplication" = ttc["type"]
+"Exponential" = ttc["lhs"]["name"]
+"Bernoulli" = ttc["rhs"]["name"]
+```
+
+## A rejected time-to-compromise
+
+An unknown distribution name fails to load. The error construct is `ttc`.
+
+```elixir
+{:error, [rejected]} =
+  MAL.Language.load_string("""
+  #id: "x"
+  #version: "1.0.0"
+  category C { asset A { | s [Exponentail(0.1)] } }
+  """)
+
+"ttc" = rejected.construct
+```

@@ -1,0 +1,276 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "Origin": {
+        "name": "Origin",
+        "associations": {
+            "setA": {
+                "name": "HasSetA",
+                "info": {},
+                "left": {
+                    "asset": "Origin",
+                    "fieldname": "inSetA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setA",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "setB": {
+                "name": "HasSetB",
+                "info": {},
+                "left": {
+                    "asset": "Origin",
+                    "fieldname": "inSetB",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setB",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "check": {
+                "name": "check",
+                "type": "or",
+                "asset": "Origin",
+                "ttc": null,
+                "own_children": {
+                    "Target:unionResult": [
+                        {
+                            "union": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "setA",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "setB",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "union"
+                        }
+                    ],
+                    "Target:intersectionResult": [
+                        {
+                            "intersection": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "setA",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "setB",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "intersection"
+                        }
+                    ],
+                    "Target:differenceResult": [
+                        {
+                            "difference": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "setA",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "setB",
+                                        "asset type": "Target"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "difference"
+                        }
+                    ]
+                },
+                "own_parents": {},
+                "info": {},
+                "overrides": true,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    },
+    "Target": {
+        "name": "Target",
+        "associations": {
+            "inSetA": {
+                "name": "HasSetA",
+                "info": {},
+                "left": {
+                    "asset": "Origin",
+                    "fieldname": "inSetA",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setA",
+                    "min": 0,
+                    "max": null
+                }
+            },
+            "inSetB": {
+                "name": "HasSetB",
+                "info": {},
+                "left": {
+                    "asset": "Origin",
+                    "fieldname": "inSetB",
+                    "min": 0,
+                    "max": null
+                },
+                "right": {
+                    "asset": "Target",
+                    "fieldname": "setB",
+                    "min": 0,
+                    "max": null
+                }
+            }
+        },
+        "attack_steps": {
+            "unionResult": {
+                "name": "unionResult",
+                "type": "or",
+                "asset": "Target",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "Origin:check": [
+                        {
+                            "union": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "inSetA",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "inSetB",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "union"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "intersectionResult": {
+                "name": "intersectionResult",
+                "type": "or",
+                "asset": "Target",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "Origin:check": [
+                        {
+                            "intersection": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "inSetA",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "inSetB",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "intersection"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "differenceResult": {
+                "name": "differenceResult",
+                "type": "or",
+                "asset": "Target",
+                "ttc": null,
+                "own_children": {},
+                "own_parents": {
+                    "Origin:check": [
+                        {
+                            "difference": {
+                                "left": {
+                                    "HasSetA": {
+                                        "fieldname": "inSetA",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                },
+                                "right": {
+                                    "HasSetB": {
+                                        "fieldname": "inSetB",
+                                        "asset type": "Origin"
+                                    },
+                                    "type": "field"
+                                }
+                            },
+                            "type": "difference"
+                        }
+                    ]
+                },
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

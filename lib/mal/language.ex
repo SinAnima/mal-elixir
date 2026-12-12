@@ -2,10 +2,11 @@ defmodule MAL.Language do
   @moduledoc """
   A MAL language: defines, categories, assets, attack steps, and associations.
 
-  Version 0.2.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
-  source text are binaries. `load/1` and `load_string/2` return
-  `{:ok, language}` or `{:error, errors}`. A file that uses a still
-  deferred construct, such as DynaMAL or a detector, is an error.
+  Version 0.4.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
+  source text are binaries. `load/1` reads a `.mal` file or a
+  mal-langspec 1.0.0 `.mar` archive. `load_string/2` reads MAL text.
+  Both return `{:ok, language}` or `{:error, errors}`. A file that uses
+  a still deferred construct, such as DynaMAL or a detector, is an error.
 
   `use MAL.Language` declares the same structure from Elixir. The
   macro-built language and the parsed source normalize to the same map.
@@ -23,11 +24,13 @@ defmodule MAL.Language do
       "demo"
   """
 
+  alias MAL.Language.Archive
   alias MAL.Language.Asset
   alias MAL.Language.Association
   alias MAL.Language.AttackStep
   alias MAL.Language.Cardinality
   alias MAL.Language.Category
+  alias MAL.Language.Chain
   alias MAL.Language.Define
   alias MAL.Language.Endpoint
   alias MAL.Language.Error
@@ -37,6 +40,7 @@ defmodule MAL.Language do
   alias MAL.Language.Parser
   alias MAL.Language.Reach
   alias MAL.Language.Span
+  alias MAL.Language.TTC
   alias MAL.Language.Validator
 
   @max_bytes 10_485_760
@@ -221,10 +225,12 @@ defmodule MAL.Language do
   ## Options
 
   `:span` is a `MAL.Language.Span` or `nil`. It defaults to `nil`.
-  `:tags` is a list of binaries. `:cia` and `:ttc` are binaries or
-  `nil`. `:info` is a map. `:preconditions` is a list of
-  `%{expr, span}`. `:append` is a boolean. Defaults are `[]`, `nil`,
-  `%{}`, `[]`, and `false`.
+  `:tags` is a list of binaries. `:cia` is a binary or `nil`. `:ttc`
+  is `nil`, a compiler map, or the bracket text (`"Enabled"`,
+  `"Exponential(0.01)"`). Text is parsed into the compiler map.
+  `:info` is a map. `:preconditions` is a list of `%{expr, span}`.
+  `:append` is a boolean. Defaults are `[]`, `nil`, `%{}`, `[]`, and
+  `false`.
 
   ## Returns
 
@@ -232,7 +238,8 @@ defmodule MAL.Language do
 
   ## Raises
 
-  `ArgumentError` when `name` is not a MAL name.
+  `ArgumentError` when `name` is not a MAL name, or when `:ttc` is not
+  a compiler value.
   `FunctionClauseError` when `kind` is not an attack-step kind, or when
   `name` or `reaches` has the wrong type.
 
@@ -252,6 +259,8 @@ defmodule MAL.Language do
       when is_binary(name) and kind in [:or, :and, :defense, :existence, :absence] and
              is_list(reaches) do
     check_name!(name)
+    append = Keyword.get(opts, :append, false)
+    preconditions = Keyword.get(opts, :preconditions, [])
 
     %AttackStep{
       name: name,
@@ -260,10 +269,14 @@ defmodule MAL.Language do
       span: Keyword.get(opts, :span),
       tags: Keyword.get(opts, :tags, []),
       cia: Keyword.get(opts, :cia),
-      ttc: Keyword.get(opts, :ttc),
+      ttc: TTC.parse!(Keyword.get(opts, :ttc)),
       info: Keyword.get(opts, :info, %{}),
-      preconditions: Keyword.get(opts, :preconditions, []),
-      append: Keyword.get(opts, :append, false)
+      preconditions: preconditions,
+      append: append,
+      own_reaches: Keyword.get(opts, :own_reaches, reaches),
+      own_preconditions: Keyword.get(opts, :own_preconditions, preconditions),
+      overrides: Keyword.get(opts, :overrides, reaches != [] and not append),
+      inherits: Keyword.get(opts, :inherits)
     }
   end
 
@@ -455,13 +468,19 @@ defmodule MAL.Language do
 
   ## Arguments
 
-  `path` is a filesystem path. It is stored on every span from the file.
+  `path` is a filesystem path. A file whose first four bytes are the zip
+  local signature is a mal-langspec 1.0.0 archive, whatever the
+  extension. A `.mar` path, in any case, that is not a zip is an archive
+  error. Any other path is MAL text. The path is stored on every span
+  from the file.
 
   ## Options
 
-  `:max_bytes` defaults to 10_485_760. The size is taken from
-  `File.stat/1` before the file is read. A larger file returns construct
-  `"limit"` and is not read. `:file` in `opts` is replaced by `path`.
+  `:max_bytes` defaults to 10_485_760 and caps the file. The size is
+  taken from `File.stat/1` before the file is read. A larger file
+  returns construct `"limit"` and is not read. `:max_inflated_bytes`
+  defaults to 1_048_576 and caps `langspec.json` after inflation.
+  `:file` in `opts` is replaced by `path`.
 
   ## Returns
 
@@ -498,13 +517,46 @@ defmodule MAL.Language do
         {:error, [limit_error(path, size, max_bytes)]}
 
       {:ok, _stat} ->
-        case File.read(path) do
-          {:ok, source} -> load_string(source, Keyword.put(opts, :file, path))
-          {:error, reason} -> {:error, [file_error(path, reason)]}
+        read_source(path, opts)
+
+      {:error, reason} ->
+        {:error, [file_error(path, reason)]}
+    end
+  end
+
+  defp read_source(path, opts) do
+    case File.read(path) do
+      {:ok, <<"PK", 3, 4, _rest::binary>>} ->
+        Archive.load(path, opts)
+
+      {:ok, _bytes} ->
+        if mar?(path) do
+          {:error, [archive_error(path)]}
+        else
+          read_text(path, opts)
         end
 
       {:error, reason} ->
         {:error, [file_error(path, reason)]}
+    end
+  end
+
+  defp mar?(path) do
+    path |> Path.extname() |> String.downcase() == ".mar"
+  end
+
+  defp archive_error(path) do
+    %Error{
+      construct: "archive",
+      message: "archive is not a zip",
+      span: %Span{file: path, line: nil, column: nil}
+    }
+  end
+
+  defp read_text(path, opts) do
+    case File.read(path) do
+      {:ok, source} -> load_string(source, Keyword.put(opts, :file, path))
+      {:error, reason} -> {:error, [file_error(path, reason)]}
     end
   end
 
@@ -541,7 +593,7 @@ defmodule MAL.Language do
       iex> {:ok, language} = MAL.Language.load_string(source)
       iex> {:ok, asset} = MAL.Language.fetch_asset(language, "A")
       iex> hd(asset.steps).ttc
-      "HardAndCertain"
+      %{"type" => "function", "name" => "HardAndCertain", "arguments" => []}
 
       iex> {:error, [error]} = MAL.Language.load_string(~s(#id: "x"\\n#version: "1.0.0"\\ninclude "other.mal"\\n))
       iex> error.construct
@@ -895,12 +947,14 @@ defmodule MAL.Language do
 
   ## Returns
 
-  A map with `:id`, `:version`, `:assets`, and `:associations`. Each
-  reach is the target asset, the target step, the association name,
-  and the field used in the source. A local reach has `association` and
-  `field` set to `nil`. An unresolved role has `asset: nil`. `max` is
-  `nil` where the compiler emits `null`. Two assets with the same name
-  keep the last one.
+  A map with `:id`, `:version`, `:assets`, `:variables`, `:abstract`,
+  `:parents`, `:info`, and `:associations`. Each step carries its
+  compiler type, time-to-compromise, tags, info, `inherits`,
+  `overrides`, `requires`, the flattened `:reaches`, and `:children`
+  in the compiler's own-children shape. A local reach has `association`
+  and `field` set to `nil`. An unresolved role has `asset: nil`. `max`
+  is `nil` where the compiler emits `null`. Two assets with the same
+  name keep the last one.
 
   ## Raises
 
@@ -920,14 +974,23 @@ defmodule MAL.Language do
   @spec project(t()) :: map()
   def project(%__MODULE__{} = language) do
     index = Validator.field_index(language)
+    listed = assets(language)
+    by_name = Map.new(listed, &{&1.name, &1})
 
     %{
       id: fetch_define!(language, "id"),
       version: fetch_define!(language, "version"),
       assets:
-        Map.new(assets(language), fn asset ->
-          {asset.name, project_steps(index, asset)}
+        Map.new(listed, fn asset ->
+          {asset.name, project_steps(index, asset, by_name)}
         end),
+      variables:
+        Map.new(listed, fn asset ->
+          {asset.name, Chain.variables(asset.lets, index, asset.name, by_name)}
+        end),
+      abstract: Map.new(listed, &{&1.name, &1.abstract}),
+      parents: Map.new(listed, &{&1.name, &1.parent}),
+      info: Map.new(listed, &{&1.name, &1.info}),
       associations: Enum.map(language.associations, &project_association/1)
     }
   end
@@ -1042,14 +1105,14 @@ defmodule MAL.Language do
     asset(name, Enum.map(steps, &assemble_step/1), span: span_struct(span))
   end
 
-  defp assemble_step({name, kind, reaches, span}) do
+  defp assemble_step({name, kind, reaches, span, opts}) do
     attack_step(
       name,
       kind,
       Enum.map(reaches, fn {role, step, reach_span} ->
         %Reach{role: role, step: step, span: span_struct(reach_span)}
       end),
-      span: span_struct(span)
+      [span: span_struct(span)] ++ opts
     )
   end
 
@@ -1108,22 +1171,45 @@ defmodule MAL.Language do
     }
   end
 
-  defp project_steps(index, asset) do
+  defp project_steps(index, asset, assets) do
     Map.new(asset.steps, fn step ->
-      reaches = Enum.map(step.reaches, &project_reach(index, asset, &1))
-      {step.name, %{type: Atom.to_string(step.kind), reaches: reaches}}
+      reaches = Enum.map(step.own_reaches, &project_reach(index, asset, assets, &1))
+
+      {step.name,
+       %{
+         type: kind_name(step.kind),
+         reaches: reaches,
+         children: Chain.children(step, index, asset.name, assets),
+         ttc: step.ttc,
+         tags: step.tags,
+         info: step.info,
+         inherits: step.inherits,
+         overrides: step.overrides,
+         requires: Chain.requires(step, index, asset.name, assets)
+       }}
     end)
   end
 
-  defp project_reach(_index, asset, %Reach{role: nil, expr: nil, step: target}) do
+  defp kind_name(:existence), do: "exist"
+  defp kind_name(:absence), do: "notExist"
+  defp kind_name(kind), do: Atom.to_string(kind)
+
+  defp project_reach(_index, asset, _assets, %Reach{role: nil, expr: nil, step: target}) do
     %{asset: asset.name, step: target, association: nil, field: nil}
   end
 
-  defp project_reach(_index, asset, %Reach{expr: expr, step: target}) when not is_nil(expr) do
-    %{asset: asset.name, step: target, association: nil, field: nil, expr: expr}
+  defp project_reach(index, asset, assets, %Reach{expr: expr, step: target})
+       when not is_nil(expr) do
+    case Chain.flatten(expr, asset.name, index, assets) do
+      {:field, far, association, role} ->
+        %{asset: far, step: target, association: association, field: role}
+
+      {:typed, far, type} ->
+        %{asset: far, step: target, association: type, field: nil}
+    end
   end
 
-  defp project_reach(index, asset, %Reach{role: role, step: target}) do
+  defp project_reach(index, asset, _assets, %Reach{role: role, step: target}) do
     case Validator.lookup(index, asset.name, role) do
       {target_asset, association} ->
         %{asset: target_asset, step: target, association: association.name, field: role}

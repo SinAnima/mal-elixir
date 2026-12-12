@@ -1,0 +1,291 @@
+{
+    "metadata": {
+        "version": "0.0.0",
+        "id": "test"
+    },
+    "Dummy": {
+        "name": "Dummy",
+        "associations": {},
+        "attack_steps": {
+            "expo": {
+                "name": "expo",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "function",
+                    "name": "Exponential",
+                    "arguments": [
+                        0.1
+                    ]
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "berni": {
+                "name": "berni",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "function",
+                    "name": "Bernoulli",
+                    "arguments": [
+                        0.5
+                    ]
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "composite": {
+                "name": "composite",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "multiplication",
+                    "lhs": {
+                        "type": "function",
+                        "name": "Exponential",
+                        "arguments": [
+                            0.1
+                        ]
+                    },
+                    "rhs": {
+                        "type": "function",
+                        "name": "Bernoulli",
+                        "arguments": [
+                            0.5
+                        ]
+                    }
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "compositeComplex": {
+                "name": "compositeComplex",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "multiplication",
+                    "lhs": {
+                        "type": "function",
+                        "name": "Bernoulli",
+                        "arguments": [
+                            0.5
+                        ]
+                    },
+                    "rhs": {
+                        "type": "addition",
+                        "lhs": {
+                            "type": "subtraction",
+                            "lhs": {
+                                "type": "addition",
+                                "lhs": {
+                                    "type": "function",
+                                    "name": "Binomial",
+                                    "arguments": [
+                                        10.0,
+                                        0.1
+                                    ]
+                                },
+                                "rhs": {
+                                    "type": "function",
+                                    "name": "Exponential",
+                                    "arguments": [
+                                        0.2
+                                    ]
+                                }
+                            },
+                            "rhs": {
+                                "type": "division",
+                                "lhs": {
+                                    "type": "multiplication",
+                                    "lhs": {
+                                        "type": "function",
+                                        "name": "Gamma",
+                                        "arguments": [
+                                            0.1,
+                                            0.2
+                                        ]
+                                    },
+                                    "rhs": {
+                                        "type": "function",
+                                        "name": "LogNormal",
+                                        "arguments": [
+                                            5.0,
+                                            0.5
+                                        ]
+                                    }
+                                },
+                                "rhs": {
+                                    "type": "exponentiation",
+                                    "lhs": {
+                                        "type": "function",
+                                        "name": "Pareto",
+                                        "arguments": [
+                                            7.0,
+                                            0.25
+                                        ]
+                                    },
+                                    "rhs": {
+                                        "type": "function",
+                                        "name": "TruncatedNormal",
+                                        "arguments": [
+                                            6.0,
+                                            0.3
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "rhs": {
+                            "type": "function",
+                            "name": "Uniform",
+                            "arguments": [
+                                0.1,
+                                0.9
+                            ]
+                        }
+                    }
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "compositeComplex2": {
+                "name": "compositeComplex2",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "multiplication",
+                    "lhs": {
+                        "type": "function",
+                        "name": "Bernoulli",
+                        "arguments": [
+                            0.5
+                        ]
+                    },
+                    "rhs": {
+                        "type": "addition",
+                        "lhs": {
+                            "type": "addition",
+                            "lhs": {
+                                "type": "subtraction",
+                                "lhs": {
+                                    "type": "addition",
+                                    "lhs": {
+                                        "type": "function",
+                                        "name": "Binomial",
+                                        "arguments": [
+                                            10.0,
+                                            0.1
+                                        ]
+                                    },
+                                    "rhs": {
+                                        "type": "function",
+                                        "name": "Exponential",
+                                        "arguments": [
+                                            0.2
+                                        ]
+                                    }
+                                },
+                                "rhs": {
+                                    "type": "multiplication",
+                                    "lhs": {
+                                        "type": "function",
+                                        "name": "Gamma",
+                                        "arguments": [
+                                            0.1,
+                                            0.2
+                                        ]
+                                    },
+                                    "rhs": {
+                                        "type": "function",
+                                        "name": "LogNormal",
+                                        "arguments": [
+                                            5.0,
+                                            0.5
+                                        ]
+                                    }
+                                }
+                            },
+                            "rhs": {
+                                "type": "exponentiation",
+                                "lhs": {
+                                    "type": "function",
+                                    "name": "Pareto",
+                                    "arguments": [
+                                        7.0,
+                                        0.25
+                                    ]
+                                },
+                                "rhs": {
+                                    "type": "function",
+                                    "name": "TruncatedNormal",
+                                    "arguments": [
+                                        6.0,
+                                        0.3
+                                    ]
+                                }
+                            }
+                        },
+                        "rhs": {
+                            "type": "function",
+                            "name": "Uniform",
+                            "arguments": [
+                                0.1,
+                                0.9
+                            ]
+                        }
+                    }
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            },
+            "hardAndUncertain": {
+                "name": "hardAndUncertain",
+                "type": "or",
+                "asset": "Dummy",
+                "ttc": {
+                    "type": "function",
+                    "name": "HardAndUncertain",
+                    "arguments": []
+                },
+                "own_children": {},
+                "own_parents": {},
+                "info": {},
+                "overrides": false,
+                "inherits": null,
+                "tags": [],
+                "detectors": {}
+            }
+        },
+        "info": {},
+        "super_asset": "",
+        "sub_assets": [],
+        "variables": {},
+        "is_abstract": false
+    }
+}

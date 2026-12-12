@@ -142,7 +142,7 @@ defmodule MAL.ModelTest do
     assert {:error, [%{message: "assets must be an object"}]} =
              Decode.model(shell(%{"assets" => []}))
 
-    assert {:error, [%{message: "model is missing attackers"}]} = Decode.model(%{"assets" => %{}})
+    assert {:error, [%{message: "model is missing metadata"}]} = Decode.model(%{"assets" => %{}})
 
     assert {:error, [%{message: "attackers must be an object"}]} =
              Decode.model(shell(%{"assets" => %{}, "attackers" => []}))

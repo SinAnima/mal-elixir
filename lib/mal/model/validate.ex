@@ -2,6 +2,7 @@ defmodule MAL.Model.Validate do
   @moduledoc false
 
   alias MAL.Language
+  alias MAL.Language.TTC
   alias MAL.Language.Validator
   alias MAL.Model.Error
 
@@ -226,8 +227,8 @@ defmodule MAL.Model.Validate do
   defp defense_errors(asset, language) do
     Enum.flat_map(asset.defenses, fn {name, value} ->
       case find_step(language, asset.type, name) do
-        {:ok, %{kind: :defense} = step} ->
-          range_error(asset, name, value) ++ ttc_form(asset, name, step.ttc)
+        {:ok, %{kind: :defense}} ->
+          range_error(asset, name, value)
 
         {:ok, _step} ->
           [
@@ -264,17 +265,24 @@ defmodule MAL.Model.Validate do
     ]
   end
 
-  defp ttc_form(_asset, _name, ttc) when ttc in [nil, "Enabled", "Disabled"], do: []
-
   defp ttc_form(asset, name, ttc) do
-    [
-      error(
-        "defense",
-        "Asset #{asset.id} defense '#{name}' has unsupported time-to-compromise #{inspect(ttc)}.",
-        asset.id,
-        name
-      )
-    ]
+    cond do
+      Map.has_key?(asset.defenses, name) ->
+        []
+
+      TTC.enabled?(ttc) or TTC.disabled?(ttc) ->
+        []
+
+      true ->
+        [
+          error(
+            "defense",
+            "Asset #{asset.id} defense '#{name}' has unsupported time-to-compromise #{inspect(ttc)}.",
+            asset.id,
+            name
+          )
+        ]
+    end
   end
 
   defp ttc_errors(_asset, _language, nil, _seen), do: []
