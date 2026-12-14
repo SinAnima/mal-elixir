@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2026-12-14)
+
+### Added
+
+`MAL.Simulation.estimate/2` draws each attack-graph node once per trial and reports compromise probability, censored time-to-compromise, quantiles, and a Wilson interval. `MAL.Simulation.compare/3` repeats the same trial indexes under defense overrides and reports the paired difference. The only policy is `:parallel`: an entry point is time 0, an `|` step adds its duration to the earliest finished parent, and an `&` step adds its duration to the latest parent.
+
+The sampled families are Bernoulli, Binomial, Exponential, Gamma, LogNormal, and Uniform, plus the named combinations in mal-simulator 3.3.1. `Pareto`, `TruncatedNormal`, `Zero`, and `Infinity` are rejected when they can affect a requested target. Subtraction and a negative constant are rejected. `MAL.AttackGraph.generate/3` still does not sample. The simulator's tick attacker, effort-based attempts, and per-step resampling are unsupported. `model_uncertainty` on the report lists those divergences separately from the Monte Carlo interval.
+
 ## 0.4.0 (2026-12-10)
 
 ### Breaking

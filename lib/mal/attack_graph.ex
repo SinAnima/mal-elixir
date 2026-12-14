@@ -35,6 +35,7 @@ defmodule MAL.AttackGraph do
   - `groups` is `%{id: node_id, members: parent_ids}` for each `:and` node.
   - `defenses` maps a defense node id to its float value. A missing model
     value is `nil`.
+  - `entries` is the set of attacker entry-point node ids.
   - `reached` is the set of reached node ids.
   - `viable` is the set of viable node ids.
   - `provenance` maps a reached node id to a list of
@@ -77,6 +78,7 @@ defmodule MAL.AttackGraph do
             edges: [],
             groups: [],
             defenses: %{},
+            entries: MapSet.new(),
             reached: MapSet.new(),
             viable: MapSet.new(),
             provenance: %{}
@@ -94,6 +96,7 @@ defmodule MAL.AttackGraph do
           edges: [%{from: non_neg_integer(), to: non_neg_integer()}],
           groups: [%{id: non_neg_integer(), members: [non_neg_integer()]}],
           defenses: %{optional(non_neg_integer()) => float() | nil},
+          entries: MapSet.t(non_neg_integer()),
           reached: MapSet.t(non_neg_integer()),
           viable: MapSet.t(non_neg_integer()),
           provenance: %{optional(non_neg_integer()) => [derivation()]}
@@ -258,6 +261,7 @@ defmodule MAL.AttackGraph do
 
   defp finish(model, nodes) do
     defenses = defense_states(model, nodes)
+    entries = Compile.entries(nodes, model)
     seeds = Compile.seeds(nodes, model, defenses)
 
     case Compile.reach(nodes, seeds) do
@@ -268,6 +272,7 @@ defmodule MAL.AttackGraph do
            edges: edges(nodes),
            groups: groups(nodes),
            defenses: defenses,
+           entries: entries,
            reached: reached,
            viable: Viability.calculate(nodes, defenses),
            provenance: provenance

@@ -32,13 +32,16 @@ defmodule MAL.AttackGraph.Compile do
   @doc false
   @spec seeds([Node.t()], MAL.Model.t(), map()) :: MapSet.t(non_neg_integer())
   def seeds(nodes, model, defenses) do
-    indexed = Map.new(nodes, &{{&1.asset_id, &1.step}, &1.id})
-
-    seeded = Enum.reduce(model.attackers, MapSet.new(), &seed_attacker(&1, &2, indexed))
-
-    Enum.reduce(nodes, seeded, fn node, acc ->
+    Enum.reduce(nodes, entries(nodes, model), fn node, acc ->
       if base?(node, defenses), do: MapSet.put(acc, node.id), else: acc
     end)
+  end
+
+  @doc false
+  @spec entries([Node.t()], MAL.Model.t()) :: MapSet.t(non_neg_integer())
+  def entries(nodes, model) do
+    indexed = Map.new(nodes, &{{&1.asset_id, &1.step}, &1.id})
+    Enum.reduce(model.attackers, MapSet.new(), &seed_attacker(&1, &2, indexed))
   end
 
   defp seed_attacker(attacker, acc, indexed) do

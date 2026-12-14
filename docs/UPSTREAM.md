@@ -137,7 +137,7 @@ These repositories are frozen. They were not executed. Maven is not installed he
 - SHA: `e416f83da2bfa9a34a3344672ac121193f6a71f7`
 - License: Apache-2.0
 - Release versus HEAD: the tag and `main` were the same commit.
-- Test source: the repository's own tests. None were run.
+- Test source: the repository's own tests. Version 0.5.0 samples through `script/sample_simulation_fixtures.py`. The command and the fixture hashes are in `test/fixtures/upstream/mal-simulator/PROVENANCE.md`. The script adds this checkout to `sys.path` and does not install mal-simulator.
 
 ## pytm
 

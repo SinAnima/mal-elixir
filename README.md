@@ -9,7 +9,7 @@
   <img src="docs/images/mal.jpeg" alt="A raccoon beekeeper reaching for a hive while bees spell MAL" width="360">
 </p>
 
-Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.4.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, and reports architectural findings. It does not sample time-to-compromise.
+Parser, instance models, logical attack graphs, seeded Monte Carlo, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.5.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, estimates compromise and time-to-compromise, and reports architectural findings. `MAL.AttackGraph.generate/3` does not sample. `MAL.Simulation.estimate/2` does.
 
 This repository is independent of the mal-lang organization. It is not an official mal-lang or Foreseeti release.
 
@@ -21,7 +21,7 @@ An instance model names particular assets and the associations between them. An 
 
 ## What's in this release
 
-Version 0.4.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise is the compiler value and is not sampled. `MAL.Language.load/1` reads `.mal` text and a mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape, and a missing attackers object is an empty list. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, the steps reachable from the attackers, and the viability pass. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](https://hexdocs.pm/mal/compatibility.html). The coreLang walk-through is [Using coreLang](https://hexdocs.pm/mal/corelang.html).
+Version 0.5.0 loads coreLang 1.0.0: `include`, `extends`, defenses, existence steps, `let`, info strings, tags, CIA text, and reaches that go past one hop. Time-to-compromise is the compiler value. `MAL.Simulation.estimate/2` samples the six families the pinned simulator samples, under policy `:parallel`. `MAL.Language.load/1` reads `.mal` text and a mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads the mal-toolbox YAML or JSON shape, and a missing attackers object is an empty list. `MAL.AttackGraph.generate/3` grounds one node per instance step and returns the structural edges, the conjunction groups, the steps reachable from the attackers, and the viability pass. `MAL.ThreatModel` loads a pytm architecture and `MAL.Threat.evaluate/2` reports findings from the v1.4.1 catalog. A finding is not an attack step. DynaMAL and detectors are still errors. The list is in [Compatibility](https://hexdocs.pm/mal/compatibility.html). The coreLang walk-through is [Using coreLang](https://hexdocs.pm/mal/corelang.html).
 
 `use MAL.Language` and `use MAL.Model` build the same structs from Elixir. Consumers who want the parenthesis-free macros add `import_deps: [:mal]` to their formatter.
 
@@ -34,7 +34,7 @@ The notes for this version are in the [Changelog](https://hexdocs.pm/mal/changel
 ```elixir
 def deps do
   [
-    {:mal, "~> 0.4.0"}
+    {:mal, "~> 0.5.0"}
   ]
 end
 ```
@@ -69,7 +69,7 @@ MAL.Language.fetch_define(language, "id")
 
 ## Roadmap
 
-Version 0.4.0 is Stage 04: coreLang 1.0.0 as a language graph, a `.mar` reader for langspec 1.0.0, and viability checked against mal-simulator 3.3.1. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](https://hexdocs.pm/mal/compatibility.html).
+Version 0.5.0 is Stage 05: seeded Monte Carlo over the attack graph, policy `:parallel`, and a paired defense comparison. The simulator's tick attacker stays unsupported. Deferred syntax, and the deviations from mal-toolbox 2.11.0 and pytm 1.4.1, stay listed in [Compatibility](https://hexdocs.pm/mal/compatibility.html). The walk-through is [Probabilistic simulation](https://hexdocs.pm/mal/simulation.html).
 
 - **0.2.0 — Instance models and logical analysis.** Constructors and `use MAL.Model` build an instance model. Attack-step reachability is compiled to ex_datalog. The graph is emitted as Mermaid. ex_datalog is the inference engine for this stage.
 - **0.3.0 — pytm-compatible threat modeling.** Architectural findings are reported separately from MAL reachability. The stage adds Mermaid data-flow and sequence diagrams, and a Markdown report.

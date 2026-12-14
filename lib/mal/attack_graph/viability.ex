@@ -7,55 +7,75 @@ defmodule MAL.AttackGraph.Viability do
   @doc false
   @spec calculate([Node.t()], %{optional(non_neg_integer()) => float() | nil}) ::
           MapSet.t(non_neg_integer())
-  def calculate(nodes, defenses) when is_list(nodes) and is_map(defenses) do
+  @spec calculate(
+          [Node.t()],
+          %{optional(non_neg_integer()) => float() | nil},
+          MapSet.t(non_neg_integer())
+        ) ::
+          MapSet.t(non_neg_integer())
+  def calculate(nodes, defenses, impossible \\ MapSet.new())
+      when is_list(nodes) and is_map(defenses) do
     by_id = Map.new(nodes, &{&1.id, &1})
     state = Map.new(nodes, &{&1.id, true})
 
     state =
       nodes
       |> Enum.sort_by(& &1.id)
-      |> Enum.reduce(state, fn node, state -> visit(node, state, defenses, by_id) end)
+      |> Enum.reduce(state, fn node, state -> visit(node, state, defenses, by_id, impossible) end)
 
     state
     |> Enum.filter(&elem(&1, 1))
     |> MapSet.new(&elem(&1, 0))
   end
 
-  defp visit(node, state, defenses, by_id) do
-    state = Map.put(state, node.id, viable?(node, state, defenses))
+  defp visit(node, state, defenses, by_id, impossible) do
+    state = Map.put(state, node.id, viable?(node, state, defenses, impossible))
 
     if state[node.id] do
       state
     else
-      propagate(node.children, state, defenses, by_id)
+      propagate(node.children, state, defenses, by_id, impossible)
     end
   end
 
-  defp propagate(children, state, defenses, by_id) do
+  defp propagate(children, state, defenses, by_id, impossible) do
     Enum.reduce(children, state, fn child_id, state ->
       child = Map.fetch!(by_id, child_id)
-      next = viable?(child, state, defenses)
-      if next == state[child_id], do: state, else: carry(child, next, state, defenses, by_id)
+      next = viable?(child, state, defenses, impossible)
+
+      if next == state[child_id],
+        do: state,
+        else: carry(child, next, state, defenses, by_id, impossible)
     end)
   end
 
-  defp carry(child, true, state, _defenses, _by_id), do: Map.put(state, child.id, true)
+  defp carry(child, true, state, _defenses, _by_id, _impossible),
+    do: Map.put(state, child.id, true)
 
-  defp carry(child, false, state, defenses, by_id) do
-    state |> Map.put(child.id, false) |> then(&propagate(child.children, &1, defenses, by_id))
+  defp carry(child, false, state, defenses, by_id, impossible) do
+    state = Map.put(state, child.id, false)
+    propagate(child.children, state, defenses, by_id, impossible)
   end
 
-  defp viable?(%{kind: :defense} = node, _state, defenses), do: not enabled?(node, defenses)
-  defp viable?(%{kind: :existence} = node, _state, _defenses), do: node.existence == true
-  defp viable?(%{kind: :absence} = node, _state, _defenses), do: node.existence == false
-  defp viable?(%{kind: :or, parents: []}, _state, _defenses), do: true
-  defp viable?(%{kind: :and, parents: []}, _state, _defenses), do: true
+  defp viable?(node, state, defenses, impossible) do
+    if MapSet.member?(impossible, node.id) do
+      false
+    else
+      viable_kind?(node, state, defenses)
+    end
+  end
 
-  defp viable?(%{kind: :or, parents: parents}, state, _defenses) do
+  defp viable_kind?(%{kind: :defense} = node, _state, defenses), do: not enabled?(node, defenses)
+  defp viable_kind?(%{kind: :existence} = node, _state, _defenses), do: node.existence == true
+  defp viable_kind?(%{kind: :absence} = node, _state, _defenses), do: node.existence == false
+  defp viable_kind?(%{kind: :or, parents: []}, _state, _defenses), do: true
+  defp viable_kind?(%{kind: :and, parents: []}, _state, _defenses), do: true
+
+  defp viable_kind?(%{kind: :or, parents: parents}, state, _defenses) do
     Enum.any?(parents, &state[&1])
   end
 
-  defp viable?(%{kind: :and, parents: parents}, state, _defenses) do
+  defp viable_kind?(%{kind: :and, parents: parents}, state, _defenses) do
     Enum.all?(parents, &state[&1])
   end
 

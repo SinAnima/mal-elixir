@@ -1,6 +1,6 @@
 # Declaring a MAL language
 
-Version 0.4.0 loads the language subset in `docs/COMPATIBILITY.md`, including coreLang 1.0.0. `MAL.Language.load/1` reads a `.mal` file or a mal-langspec 1.0.0 `.mar` archive. `load_string/2` reads a binary. Both return `{:ok, language}` or `{:error, errors}`. An error carries a construct name, a message, and, when the failure has a location, a 1-based span. DynaMAL and detectors are still errors. The coreLang walk-through is [Using coreLang](corelang.md).
+Version 0.5.0 loads the language subset in `docs/COMPATIBILITY.md`, including coreLang 1.0.0. `MAL.Language.load/1` reads a `.mal` file or a mal-langspec 1.0.0 `.mar` archive. `load_string/2` reads a binary. Both return `{:ok, language}` or `{:error, errors}`. An error carries a construct name, a message, and, when the failure has a location, a 1-based span. DynaMAL and detectors are still errors. The coreLang walk-through is [Using coreLang](corelang.md).
 
 The worked example, including the same language as source text, is [Declaring a language](../examples/declaring-a-language.livemd).
 
