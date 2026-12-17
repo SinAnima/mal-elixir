@@ -17,7 +17,7 @@ defmodule MAL.Simulation.Aggregate do
       policy: opts.policy,
       assumptions: assumptions,
       model_uncertainty: uncertainty,
-      targets: Enum.map(plan.targets, &target(&1, rows, opts.horizon))
+      targets: Enum.map(plan.targets, &target(&1, rows, opts))
     }
   end
 
@@ -38,8 +38,8 @@ defmodule MAL.Simulation.Aggregate do
     }
   end
 
-  defp target(node, rows, horizon) do
-    labels = Enum.map(rows, &label(&1, node.id, horizon))
+  defp target(node, rows, opts) do
+    labels = Enum.map(rows, &label(&1, node.id, opts.horizon))
     n = length(labels)
     numbers = Enum.count(labels, &is_number/1)
     censored = Enum.count(labels, &(&1 == :censored))
@@ -61,9 +61,30 @@ defmodule MAL.Simulation.Aggregate do
       viable_probability: viable / n,
       probability_interval: wilson(compromised, n),
       by_horizon_interval: wilson(numbers, n),
-      conditional_quantiles: quantiles(conditional(labels, horizon), horizon),
-      unconditional_quantiles: quantiles(labels, horizon)
+      horizons: horizon_map(rows, node.id, horizons_of(opts)),
+      conditional_quantiles: conditional_quantiles(conditional(labels)),
+      unconditional_quantiles: quantiles(labels)
     }
+  end
+
+  defp horizons_of(%{horizons: horizons}), do: horizons
+  defp horizons_of(%{horizon: :infinity}), do: []
+  defp horizons_of(%{horizon: horizon}), do: [horizon * 1.0]
+
+  defp horizon_map(rows, id, horizons) do
+    n = length(rows)
+
+    Map.new(horizons, fn horizon ->
+      numbers = Enum.count(rows, &within?(&1, id, horizon))
+      {horizon, %{probability: numbers / n, interval: wilson(numbers, n)}}
+    end)
+  end
+
+  defp within?(row, id, horizon) do
+    case Map.fetch(row.times, id) do
+      {:ok, time} -> time <= horizon
+      :error -> false
+    end
   end
 
   defp label(row, id, horizon) do
@@ -77,14 +98,14 @@ defmodule MAL.Simulation.Aggregate do
   defp censor(time, horizon) when time <= horizon, do: time
   defp censor(_time, _horizon), do: :censored
 
-  defp conditional(labels, _horizon) do
+  defp conditional(labels) do
     Enum.filter(labels, &is_number/1)
   end
 
-  defp quantiles([], :infinity), do: Map.new(@levels, &{&1, :infinity})
-  defp quantiles([], _horizon), do: Map.new(@levels, &{&1, :censored})
+  defp conditional_quantiles([]), do: Map.new(@levels, &{&1, nil})
+  defp conditional_quantiles(samples), do: quantiles(samples)
 
-  defp quantiles(samples, _horizon) do
+  defp quantiles(samples) do
     ordered = Enum.sort_by(samples, &sort_key/1)
     Map.new(@levels, &{&1, rank(ordered, &1)})
   end

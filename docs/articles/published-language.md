@@ -24,7 +24,7 @@ An instance model does not define new attack steps. It picks assets, gives them 
 
 ## What stays outside the vocabulary
 
-DynaMAL actions and effects, detectors, `.sCAD`, and the historical model files from before the current mal-toolbox shape are unsupported. `upgrade-model` is not implemented. Time-to-compromise is stored as the compiler value — a function such as `Exponential(0.01)`, or arithmetic of those functions. `MAL.Simulation` samples Bernoulli, Binomial, Exponential, Gamma, LogNormal, and Uniform. `MAL.AttackGraph.generate/3` does not sample. A defense whose annotation is a distribution is a validation error until the model sets the value. The set value is stored as `Bernoulli`.
+DynaMAL actions and effects, detectors, `.sCAD`, and the historical model files from before the current mal-toolbox shape are unsupported. `upgrade-model` is not implemented. Time-to-compromise is stored as the compiler value — a function such as `Exponential(0.01)`, or arithmetic of those functions. Sampling is [Probabilistic simulation](../guides/simulation.md). A defense whose annotation is a distribution is a validation error until the model sets the value. The set value is stored as `Bernoulli`.
 
 The walk-through is [Using coreLang](../guides/corelang.md). The status of each construct is [Compatibility](../COMPATIBILITY.md).
 

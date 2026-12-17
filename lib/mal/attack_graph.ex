@@ -26,7 +26,8 @@ defmodule MAL.AttackGraph do
   impossible steps. It is not the reached set. A step with no parents
   is viable, and an unseeded cycle stays viable. A defense counts as
   enabled only when its value is `1.0` or its unset annotation is
-  `[Enabled]`.
+  `[Enabled]`. `generate/3` does not sample time-to-compromise.
+  `MAL.Simulation.estimate/2` does.
 
   ## Fields
 

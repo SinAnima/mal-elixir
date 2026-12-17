@@ -9,7 +9,7 @@
   <img src="docs/images/mal.jpeg" alt="A raccoon beekeeper reaching for a hive while bees spell MAL" width="360">
 </p>
 
-Parser, instance models, logical attack graphs, seeded Monte Carlo, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.5.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, estimates compromise and time-to-compromise, and reports architectural findings. `MAL.AttackGraph.generate/3` does not sample. `MAL.Simulation.estimate/2` does.
+Parser, instance models, logical attack graphs, seeded Monte Carlo, and pytm threat findings for a documented subset of the [Meta Attack Language](https://mal-lang.org). Version 0.5.0 reads a language, including coreLang 1.0.0 and its `.mar` archive, loads a model, computes which steps are reachable, records which steps are viable, estimates compromise and time-to-compromise, and reports architectural findings. The sampling walk-through is [Probabilistic simulation](docs/guides/simulation.md).
 
 This repository is independent of the mal-lang organization. It is not an official mal-lang or Foreseeti release.
 

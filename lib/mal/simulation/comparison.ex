@@ -10,6 +10,21 @@ defmodule MAL.Simulation.Comparison do
   `standard_error` is the sample standard error of those differences, or
   `nil` when there is one trial. The horizon fields use the indicator
   `T <= horizon`.
+
+  ## Example
+
+      iex> %MAL.Simulation.Comparison{
+      ...>   seed: 1,
+      ...>   trials: 2,
+      ...>   horizon: :infinity,
+      ...>   policy: :parallel,
+      ...>   assumptions: [],
+      ...>   model_uncertainty: [],
+      ...>   scenarios: [],
+      ...>   pairs: []
+      ...> }.trials
+      2
+
   """
 
   @enforce_keys [

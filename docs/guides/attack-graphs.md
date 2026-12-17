@@ -14,7 +14,7 @@ A defense value of `0.0` is off, including on a step marked `[Enabled]`. The pro
 
 An existence step is a fact when one of its `<-` requirements matches an instance. An absence step is a fact when none of them do. Those facts are independent of the attackers. They still only reach the steps their edges name.
 
-Time-to-compromise is the compiler map. `MAL.AttackGraph.generate/3` does not sample it. `MAL.Simulation.estimate/2` does, and that walk-through is [Probabilistic simulation](simulation.md).
+Time-to-compromise is the compiler map. Sampling is [Probabilistic simulation](simulation.md).
 
 ## Provenance
 

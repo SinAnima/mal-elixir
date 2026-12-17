@@ -86,13 +86,13 @@ The toolbox languages `set_ops`, `set_ops_adv`, `set_ops_collect_left`, `transit
 
 ## Stage 05
 
-Pin: mal-simulator 3.3.1 `e416f83da2bfa9a34a3344672ac121193f6a71f7`. Draws follow `malsim/mal_simulator/ttc_utils.py` `TTCDist.sample_value`, `attempt_bernoulli`, and `named_ttc_dists`, and the means in `tests/test_ttc_utils.py` `test_all_ttc_distributions`. Compromise follows the reached-set fixed point already computed by `MAL.AttackGraph.generate/3`. A trial uses a native worklist. It does not call that fixed point once per trial. The time model is policy `:parallel` only.
+Pin: mal-simulator 3.3.1 `e416f83da2bfa9a34a3344672ac121193f6a71f7`. Draws follow `malsim/mal_simulator/ttc_utils.py` `TTCDist.sample_value`, `attempt_bernoulli`, and `named_ttc_dists`, and the means in `tests/test_ttc_utils.py` `test_all_ttc_distributions`. Coins use a uniform on `[0, 1)`. Logarithms and the uniform family use `(0, 1]`. `MAL.AttackGraph.generate/3` does not sample. `MAL.Simulation.estimate/2` does. A trial orders nodes in a priority queue by time. The boolean oracle is an independent evaluator. Policy `:parallel` is the only time model. The work cap counts scenarios and binomial draws.
 
 | Feature | Where it appears | Status |
 | --- | --- | --- |
-| Bernoulli, Binomial, Exponential, Gamma, LogNormal, Uniform, and the named combinations | `weird_ttc_lang.mal`; `ttc_utils.py` | verified. The expected duration matches the simulator means. Sample summaries are compared with `weird_ttc_summaries.json` |
-| Static probability and prerequisite times | boolean graphs, a numeric duration, an untimed chain | verified. An exact enumeration is the oracle for the boolean cases. The estimator stays inside six standard errors. An entry and two untimed steps finish at 0, 1, and 2 |
-| Simple-example frequencies | `simple_example_frequencies.json`, 400 seeds | verified. Impossible steps, pre-enabled defenses, and viability match the simulator frequencies. A frequency of 0 or 1 matches exactly. Any other frequency stays inside 0.25 |
+| Bernoulli, Binomial, Exponential, Gamma, LogNormal, Uniform, and the named combinations | `weird_ttc_lang.mal`; `ttc_utils.py` | verified. Expected durations match. Means stay inside six standard errors. A two-sample Kolmogorov–Smirnov statistic against the stored draws stays under 2.69 times the square root of `(n + m) / (n * m)` |
+| Static probability and prerequisite times | boolean graphs, a numeric duration, an untimed chain | verified. An independent boolean evaluator is the oracle. The estimator stays inside six standard errors. An entry and two untimed steps finish at 0, 1, and 2 |
+| Simple-example frequencies | `simple_example_frequencies.json`, 10,000 seeds | verified. Impossible steps use the production existence coin. Pre-enabled defenses match exactly. `viable_probability` from `MAL.Simulation.estimate/2` stays inside six standard errors of the pooled difference. A frequency of 0 or 1 matches exactly |
 | Agent policies, effort-based attempts, per-step resampling | `attacker_step.py`, `TTCSoftMin`, `ShortestPath` | unsupported. The simulator counts ticks and `ShortestPath` sums AND parents. Policy `:parallel` is the only accepted value |
 | `Pareto`, `TruncatedNormal`, `Zero`, `Infinity` | the compiler grammar | unsupported. Rejected when the node is a target or an ancestor of a target |
 | Subtraction and a negative constant | `selfMadeComboSubtract` | unsupported. The simulator mean is `-0.9`. This library returns one error for that node |

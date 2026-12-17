@@ -18,6 +18,17 @@ defmodule MAL.Simulation.Rng do
   def uniform(state), do: :rand.uniform_s(state)
 
   @doc false
+  @spec open_uniform(:rand.state()) :: {float(), :rand.state()}
+  def open_uniform(state) do
+    {draw, state} = :rand.uniform_s(state)
+    {shift(draw), state}
+  end
+
+  @doc false
+  @spec shift(float()) :: float()
+  def shift(draw), do: 1.0 - draw
+
+  @doc false
   @spec normal(:rand.state()) :: {float(), :rand.state()}
   def normal(state), do: :rand.normal_s(state)
 

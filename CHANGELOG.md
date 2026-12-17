@@ -8,6 +8,8 @@
 
 The sampled families are Bernoulli, Binomial, Exponential, Gamma, LogNormal, and Uniform, plus the named combinations in mal-simulator 3.3.1. `Pareto`, `TruncatedNormal`, `Zero`, and `Infinity` are rejected when they can affect a requested target. Subtraction and a negative constant are rejected. `MAL.AttackGraph.generate/3` still does not sample. The simulator's tick attacker, effort-based attempts, and per-step resampling are unsupported. `model_uncertainty` on the report lists those divergences separately from the Monte Carlo interval.
 
+`MAL.AttackGraph` records `entries`, the attacker entry-point node ids. `:horizons` asks for several probabilities from the same rows, and each target stores them as `horizons`. An empty conditional quantile is `nil`. Workers are capped at four times the online scheduler count, and at least 4. `MAL.Simulation.compare/3` rejects a top-level `:defenses` option. A Bernoulli or binomial probability outside 0 to 1 is an error, and so is a repeated target. Seeded durations differ from commit `07898bfc` because logarithms and the uniform family draw on `(0, 1]`. Coins stay on `[0, 1)`.
+
 ## 0.4.0 (2026-12-10)
 
 ### Breaking

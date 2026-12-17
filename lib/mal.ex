@@ -8,8 +8,8 @@ defmodule MAL do
   architecture. `MAL.Language.load/1` reads `.mal` text and a
   mal-langspec 1.0.0 `.mar` archive. `MAL.Model.load/1` reads a model.
   `MAL.AttackGraph.generate/3` returns the structural graph, the steps
-  reached from the attackers, and the viability pass. It does not sample.
-  `MAL.Simulation.estimate/2` does. Load an architecture with
+  reached from the attackers, and the viability pass. Sampling is
+  `MAL.Simulation.estimate/2`. Load an architecture with
   `MAL.ThreatModel.load/1` and evaluate it with `MAL.Threat.evaluate/2`.
   A finding is not an attack-graph node.
 

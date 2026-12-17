@@ -10,7 +10,7 @@ defmodule MAL.Model.Asset do
   - `associations` maps a far role to a list of `%{id: integer, name: binary}`.
     The list is in ascending id order after `MAL.Model.load/1`.
   - `defenses` maps a defense step name to a float. The value is stored.
-    `MAL.AttackGraph.generate/3` does not sample it. `MAL.Simulation` does.
+    Sampling is `MAL.Simulation.estimate/2`.
 
   ## Example
 

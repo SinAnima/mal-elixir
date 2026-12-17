@@ -1,6 +1,6 @@
 # Using coreLang
 
-Version 0.5.0 loads coreLang 1.0.0 as the threat vocabulary and grounds the mal-toolbox models that use it. Time-to-compromise is the compiler value. `MAL.AttackGraph.generate/3` does not sample it. `MAL.Simulation.estimate/2` does.
+Version 0.5.0 loads coreLang 1.0.0 as the threat vocabulary and grounds the mal-toolbox models that use it. Time-to-compromise is the compiler value. Sampling is [Probabilistic simulation](simulation.md).
 
 `MAL.Language.load/1` reads `main.mal`, which includes the rest of the language. The same function reads `org.mal-lang.coreLang-1.0.0.mar`. A file that starts with the zip signature is that archive. A `.mar` path that is not a zip is an archive error.
 

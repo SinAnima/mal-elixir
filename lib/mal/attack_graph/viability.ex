@@ -40,13 +40,18 @@ defmodule MAL.AttackGraph.Viability do
 
   defp propagate(children, state, defenses, by_id, impossible) do
     Enum.reduce(children, state, fn child_id, state ->
-      child = Map.fetch!(by_id, child_id)
-      next = viable?(child, state, defenses, impossible)
-
-      if next == state[child_id],
-        do: state,
-        else: carry(child, next, state, defenses, by_id, impossible)
+      follow(Map.fetch(by_id, child_id), state, defenses, by_id, impossible)
     end)
+  end
+
+  defp follow(:error, state, _defenses, _by_id, _impossible), do: state
+
+  defp follow({:ok, child}, state, defenses, by_id, impossible) do
+    next = viable?(child, state, defenses, impossible)
+
+    if next == state[child.id],
+      do: state,
+      else: carry(child, next, state, defenses, by_id, impossible)
   end
 
   defp carry(child, true, state, _defenses, _by_id, _impossible),

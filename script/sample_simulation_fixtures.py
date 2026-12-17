@@ -6,6 +6,7 @@ Does not install packages.
 
 import json
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +32,7 @@ for key in ("attackgraph_file", "langspec_file", "langgraph_file"):
 maltoolbox.log_configs["model_file"] = ""
 
 SAMPLE_N = 5000
-GRAPH_N = 400
+GRAPH_N = 10_000
 OUT = ROOT / "test/fixtures/upstream/mal-simulator"
 
 
@@ -52,7 +53,7 @@ def summaries(graph: AttackGraph) -> dict:
         except Exception as exc:  # upstream rejects some forms
             rows[node.name] = {"status": "error", "message": str(exc)}
             continue
-        if "Subtract" in node.name:
+        if subtraction(getattr(node, "ttc", None)):
             rows[node.name] = {"status": "rejected", "upstream_mean": expected}
             continue
         rng = np.random.default_rng(1)
@@ -66,8 +67,19 @@ def summaries(graph: AttackGraph) -> dict:
             "q50": quantile(draws, 0.5),
             "q75": quantile(draws, 0.75),
             "q90": quantile(draws, 0.9),
+            "draws": [float(value) for value in draws],
         }
     return rows
+
+
+def subtraction(value) -> bool:
+    if isinstance(value, dict):
+        if value.get("type") == "subtraction":
+            return True
+        return any(subtraction(item) for item in value.values())
+    if isinstance(value, list):
+        return any(subtraction(item) for item in value)
+    return False
 
 
 def frequencies(graph: AttackGraph) -> dict:
@@ -96,6 +108,7 @@ def frequencies(graph: AttackGraph) -> dict:
 
 
 def main() -> None:
+    started = time.perf_counter()
     OUT.mkdir(parents=True, exist_ok=True)
     lang = ROOT / "upstream/mal-simulator/tests/testdata/langs/weird_ttc_lang.mal"
     target = OUT / "weird_ttc_lang.mal"
@@ -113,7 +126,8 @@ def main() -> None:
     (OUT / "simple_example_frequencies.json").write_text(
         json.dumps(frequencies(core), indent=2) + "\n"
     )
-    print(f"wrote {OUT}")
+    elapsed = time.perf_counter() - started
+    print(f"wrote {OUT} in {elapsed:.1f}s")
 
 
 if __name__ == "__main__":

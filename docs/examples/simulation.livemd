@@ -1,6 +1,6 @@
 # Simulation
 
-## Section
+## Setup
 
 This notebook estimates `weird_ttc_lang` and compares two defense settings on the coreLang simple example. Both runs use seed 1.
 
@@ -43,6 +43,8 @@ model =
 
 :parallel = report.policy
 1 = report.seed
+true = report.assumptions != []
+true = report.model_uncertainty != []
 
 miss = Enum.find(report.targets, &(&1.step == "easyAndCertainStep"))
 40 = miss.infinity
@@ -50,6 +52,22 @@ miss = Enum.find(report.targets, &(&1.step == "easyAndCertainStep"))
 hard = Enum.find(report.targets, &(&1.step == "hardAndCertainStep"))
 1.0 = hard.probability
 0 = hard.infinity
+
+uncertain = Enum.find(report.targets, &(&1.step == "easyAndUncertainStep"))
+true = uncertain.probability_interval.low <= 0.5
+true = uncertain.probability_interval.high >= 0.5
+0.35199526933465386 = uncertain.probability_interval.low
+0.6480047306653461 = uncertain.probability_interval.high
+
+{:ok, limited} =
+  MAL.Simulation.estimate(graph,
+    trials: 40,
+    seed: 1,
+    horizon: 10,
+    targets: [{1, "hardAndCertainStep"}]
+  )
+
+14 = hd(limited.targets).censored
 
 {:error, [rejected]} =
   MAL.Simulation.estimate(graph,
@@ -68,13 +86,7 @@ hard = Enum.find(report.targets, &(&1.step == "hardAndCertainStep"))
 {:ok, model} = MAL.Model.load("test/fixtures/upstream/mal-toolbox/simple_example_model.yml")
 {:ok, graph} = MAL.AttackGraph.generate(model, language)
 
-defense =
-  Enum.find(graph.nodes, fn node ->
-    node.kind == :defense and Enum.any?(graph.edges, &(&1.from == node.id))
-  end)
-
-edge = Enum.find(graph.edges, &(&1.from == defense.id))
-child = Enum.find(graph.nodes, &(&1.id == edge.to))
+defense = Enum.find(graph.nodes, &(&1.asset_id == 0 and &1.step == "notPresent"))
 
 {:ok, compared} =
   MAL.Simulation.compare(
@@ -85,14 +97,15 @@ child = Enum.find(graph.nodes, &(&1.id == edge.to))
     ],
     trials: 8,
     seed: 1,
-    targets: [{child.asset_id, child.step}]
+    targets: [{0, "successfulUseVulnerability"}]
   )
 
 1 = compared.seed
 pair = hd(hd(compared.pairs).targets)
-true = is_float(pair.difference)
-true = is_float(pair.standard_error)
+1.0 = pair.difference
+true = pair.standard_error == 0.0
 
 off = Enum.find(compared.scenarios, &(&1.name == "off"))
-true = is_integer(hd(off.report.targets).infinity)
+true = off.report.assumptions != []
+true = off.report.model_uncertainty != []
 ```

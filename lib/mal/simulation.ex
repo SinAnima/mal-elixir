@@ -17,6 +17,7 @@ defmodule MAL.Simulation do
   alias MAL.AttackGraph
   alias MAL.AttackGraph.Viability
   alias MAL.Simulation.Aggregate
+  alias MAL.Simulation.Distribution
   alias MAL.Simulation.Draws
   alias MAL.Simulation.Error
   alias MAL.Simulation.Options
@@ -28,7 +29,7 @@ defmodule MAL.Simulation do
     "There is no CVSS mapping and no conversion of the time unit.",
     "Defenses are drawn once at the start. No defender acts during a trial.",
     "Compromise is the reached set. Viability is recorded beside it.",
-    "Conditional quantiles use T <= horizon. Unconditional quantiles report :censored or :infinity.",
+    "Conditional quantiles use T <= horizon and are nil when that sample is empty. Unconditional quantiles report :censored or :infinity.",
     "Intervals are Wilson intervals at 95 percent."
   ]
 
@@ -39,7 +40,8 @@ defmodule MAL.Simulation do
     "Subtraction and a negative constant are rejected. The simulator accepts Gamma(1.0, 0.1) - Binomial(10, 0.1).",
     "An OR or AND step with no time-to-compromise has duration 1.0.",
     "Pareto, TruncatedNormal, Zero, and Infinity are rejected on a target or its parents.",
-    "An entry point is time 0 even when its Bernoulli fails, and its duration is not added."
+    "An entry point is time 0 even when its Bernoulli fails, and its duration is not added.",
+    "A time whose expected value overflows is rejected before sampling. A sampled overflow is an error for that seed."
   ]
 
   @doc """
@@ -51,16 +53,24 @@ defmodule MAL.Simulation do
 
   ## Options
 
-  - `:trials` defaults to 1000 and must be at most 100_000. Trials times
-    the node count must be at most 2_000_000.
+  - `:trials` defaults to 1000 and must be at most 100_000. The product of
+    the trial count, the scenario count, and the sampled nodes plus their
+    binomial draws must be at most 2_000_000. `compare/3` counts every
+    scenario. A sampled node is an ancestor of a target.
   - `:seed` is an integer and defaults to 0. Each trial and node has its
     own `:exsss` state. Nothing reads the process random seed.
   - `:horizon` is `:infinity` or a non-negative number. A finite time above
-    the horizon is censored.
-  - `:targets` is a list of node ids or `{asset_id, step}` tuples. The
-    default is every `|` and `&` step.
+    the horizon is censored. Quantiles follow this horizon.
+  - `:horizons` is a non-empty list of non-negative numbers. Each target's
+    `horizons` map reports the probability at those times from the same
+    rows. When it is omitted, the map holds the numeric `:horizon`, or is
+    empty when `:horizon` is `:infinity`.
+  - `:targets` is `:all`, a list of node ids, or `{asset_id, step}` tuples.
+    The default is every `|` and `&` step.
   - `:policy` must be `:parallel`.
-  - `:workers` is the `Task.async_stream/3` concurrency. It defaults to 1.
+  - `:workers` is the `Task.async_stream/3` concurrency. It defaults to 1
+    and must be at most four times the online scheduler count, and at
+    least 4.
   - `:defenses` maps a defense node id to a probability from 0 to 1 and
     replaces that node's draw.
 
@@ -88,15 +98,89 @@ defmodule MAL.Simulation do
       iex> {:ok, report} = MAL.Simulation.estimate(graph, trials: 1, seed: 1, horizon: 5)
       iex> {report.policy, hd(report.targets).probability, hd(report.targets).infinity}
       {:parallel, 1.0, 0}
+      iex> {:error, [unknown]} = MAL.Simulation.estimate(graph, nope: 1)
+      iex> unknown.message
+      "unknown simulation option :nope"
+
+      iex> start = MAL.Language.attack_step("start", :or, [%MAL.Language.Reach{step: "slow"}])
+      iex> slow = MAL.Language.attack_step("slow", :or, [], ttc: "5")
+      iex> asset = MAL.Language.asset("Machine", [start, slow])
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+      ...>     [MAL.Language.category("System", [asset])],
+      ...>     []
+      ...>   )
+      iex> model =
+      ...>   MAL.Model.new(
+      ...>     [MAL.Model.asset(1, "host", "Machine")],
+      ...>     [MAL.Model.attacker(2, "Attacker", [MAL.Model.entry_point("host", 1, ["start"])])],
+      ...>     MAL.Model.metadata("demo", "1.0.0", "Demo")
+      ...>   )
+      iex> {:ok, graph} = MAL.AttackGraph.generate(model, language)
+      iex> {:ok, censored} =
+      ...>   MAL.Simulation.estimate(graph, trials: 1, seed: 1, horizon: 1, targets: [{1, "slow"}])
+      iex> hd(censored.targets).conditional_quantiles[0.5]
+      nil
+
+      iex> pareto = MAL.Language.attack_step("connect", :or, [], ttc: "Pareto(1, 1)")
+      iex> asset = MAL.Language.asset("Machine", [pareto])
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+      ...>     [MAL.Language.category("System", [asset])],
+      ...>     []
+      ...>   )
+      iex> model =
+      ...>   MAL.Model.new(
+      ...>     [MAL.Model.asset(1, "host", "Machine")],
+      ...>     [MAL.Model.attacker(2, "Attacker", [MAL.Model.entry_point("host", 1, ["connect"])])],
+      ...>     MAL.Model.metadata("demo", "1.0.0", "Demo")
+      ...>   )
+      iex> {:ok, graph} = MAL.AttackGraph.generate(model, language)
+      iex> {:error, [rejected]} = MAL.Simulation.estimate(graph, trials: 1, seed: 1)
+      iex> rejected.message =~ "not sampled"
+      true
+
+      iex> lock =
+      ...>   MAL.Language.attack_step("lock", :defense, [%MAL.Language.Reach{step: "goal"}],
+      ...>     ttc: "Disabled"
+      ...>   )
+      iex> start = MAL.Language.attack_step("start", :or, [%MAL.Language.Reach{step: "goal"}])
+      iex> goal = MAL.Language.attack_step("goal", :and, [])
+      iex> asset = MAL.Language.asset("Machine", [start, lock, goal])
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+      ...>     [MAL.Language.category("System", [asset])],
+      ...>     []
+      ...>   )
+      iex> model =
+      ...>   MAL.Model.new(
+      ...>     [MAL.Model.asset(1, "host", "Machine")],
+      ...>     [MAL.Model.attacker(2, "Attacker", [MAL.Model.entry_point("host", 1, ["start"])])],
+      ...>     MAL.Model.metadata("demo", "1.0.0", "Demo")
+      ...>   )
+      iex> {:ok, graph} = MAL.AttackGraph.generate(model, language)
+      iex> lock_id = Enum.find(graph.nodes, &(&1.step == "lock")).id
+      iex> {:ok, blocked} =
+      ...>   MAL.Simulation.estimate(graph,
+      ...>     trials: 1,
+      ...>     seed: 1,
+      ...>     defenses: %{lock_id => 1.0},
+      ...>     targets: [{1, "goal"}]
+      ...>   )
+      iex> hd(blocked.targets).probability
+      0.0
 
   """
   @spec estimate(AttackGraph.t(), keyword()) ::
           {:ok, MAL.Simulation.Report.t()} | {:error, [Error.t()]}
   def estimate(%AttackGraph{} = graph, opts \\ []) when is_list(opts) do
     with {:ok, opts} <- Options.validate(opts),
-         :ok <- Options.work(opts.trials, length(graph.nodes)),
          :ok <- defense_overrides(graph, opts.defenses),
          {:ok, plan} <- Draws.plan(graph, opts.targets),
+         :ok <- Options.work(opts.trials, 1, units(plan)),
          {:ok, rows} <- trials(graph, plan, opts) do
       {:ok, Aggregate.report(plan, rows, opts, @assumptions, @uncertainty)}
     end
@@ -109,7 +193,6 @@ defmodule MAL.Simulation do
 
   `scenarios` has at least two maps, each with a unique `name` and a
   `defenses` map. The same trial index is used for every scenario.
-  `pairs` compares each later scenario with the first.
 
   ## Options
 
@@ -118,7 +201,8 @@ defmodule MAL.Simulation do
 
   ## Returns
 
-  `{:ok, comparison}` or `{:error, errors}`.
+  `{:ok, comparison}` or `{:error, errors}`. `pairs` compares each later
+  scenario with the first.
 
   ## Examples
 
@@ -141,16 +225,53 @@ defmodule MAL.Simulation do
       iex> error.construct
       "simulation"
 
+      iex> lock =
+      ...>   MAL.Language.attack_step("lock", :defense, [%MAL.Language.Reach{step: "goal"}],
+      ...>     ttc: "Disabled"
+      ...>   )
+      iex> start = MAL.Language.attack_step("start", :or, [%MAL.Language.Reach{step: "goal"}])
+      iex> goal = MAL.Language.attack_step("goal", :and, [])
+      iex> asset = MAL.Language.asset("Machine", [start, lock, goal])
+      iex> language =
+      ...>   MAL.Language.new(
+      ...>     [MAL.Language.define("id", "demo"), MAL.Language.define("version", "1.0.0")],
+      ...>     [MAL.Language.category("System", [asset])],
+      ...>     []
+      ...>   )
+      iex> model =
+      ...>   MAL.Model.new(
+      ...>     [MAL.Model.asset(1, "host", "Machine")],
+      ...>     [MAL.Model.attacker(2, "Attacker", [MAL.Model.entry_point("host", 1, ["start"])])],
+      ...>     MAL.Model.metadata("demo", "1.0.0", "Demo")
+      ...>   )
+      iex> {:ok, graph} = MAL.AttackGraph.generate(model, language)
+      iex> lock_id = Enum.find(graph.nodes, &(&1.step == "lock")).id
+      iex> {:ok, compared} =
+      ...>   MAL.Simulation.compare(
+      ...>     graph,
+      ...>     [
+      ...>       %{name: "off", defenses: %{lock_id => 0.0}},
+      ...>       %{name: "on", defenses: %{lock_id => 1.0}}
+      ...>     ],
+      ...>     trials: 2,
+      ...>     seed: 1,
+      ...>     targets: [{1, "goal"}]
+      ...>   )
+      iex> pair = hd(hd(compared.pairs).targets)
+      iex> {pair.difference, pair.standard_error}
+      {1.0, 0.0}
+
   """
   @spec compare(AttackGraph.t(), [map()], keyword()) ::
           {:ok, MAL.Simulation.Comparison.t()} | {:error, [Error.t()]}
   def compare(%AttackGraph{} = graph, scenarios, opts \\ [])
       when is_list(scenarios) and is_list(opts) do
-    with {:ok, opts} <- Options.validate(Keyword.delete(opts, :defenses)),
-         :ok <- Options.work(opts.trials, length(graph.nodes)),
+    with :ok <- reject_defenses(opts),
+         {:ok, opts} <- Options.validate(opts),
          {:ok, scenarios} <- normalize_scenarios(scenarios),
          :ok <- overrides(graph, scenarios),
          {:ok, plan} <- Draws.plan(graph, opts.targets),
+         :ok <- Options.work(opts.trials, length(scenarios), units(plan)),
          {:ok, runs} <- run_scenarios(graph, plan, opts, scenarios) do
       {:ok, Aggregate.comparison(runs, opts, @assumptions, @uncertainty)}
     end
@@ -170,26 +291,69 @@ defmodule MAL.Simulation do
 
   defp run_indexes(indexes, graph, plan, opts) do
     indexes
-    |> Task.async_stream(&one(graph, plan, opts, &1),
+    |> chunks(opts.workers)
+    |> Task.async_stream(&run_chunk(&1, graph, plan, opts),
       max_concurrency: opts.workers,
       ordered: true,
       timeout: :infinity
     )
-    |> Enum.map(fn {:ok, result} -> result end)
+    |> Enum.flat_map(fn {:ok, rows} -> rows end)
+  end
+
+  defp chunks(indexes, workers) do
+    size = max(div(length(indexes) + workers - 1, workers), 1)
+    Enum.chunk_every(indexes, size)
+  end
+
+  defp run_chunk(indexes, graph, plan, opts) do
+    Enum.map(indexes, &one(graph, plan, opts, &1))
   end
 
   defp one(graph, plan, opts, index) do
-    case build_draws(graph, plan.trees, opts.seed, index, opts.defenses) do
-      {:ok, draws} -> finish_trial(graph, draws)
-      {:error, message, node} -> {:error, node_error(node, message)}
+    graph = scope(graph, plan)
+
+    try do
+      case build_draws(graph, plan.trees, opts.seed, index, opts.defenses) do
+        {:ok, draws} -> finish_trial(graph, draws, target_ids(plan))
+        {:error, message, node} -> {:error, node_error(node, message)}
+      end
+    rescue
+      ArithmeticError ->
+        {:error, error("trial #{index} with seed #{opts.seed} raised ArithmeticError")}
     end
   end
 
-  defp finish_trial(graph, draws) do
+  defp finish_trial(graph, draws, targets) do
     case Trial.propagate(graph.nodes, graph.entries, draws) do
-      {:ok, times} -> {:ok, %{times: times, viable: viable(graph, draws)}}
+      {:ok, times} -> {:ok, row(times, viable(graph, draws), targets)}
       {:error, message} -> {:error, %Error{construct: "simulation", message: message}}
     end
+  end
+
+  defp row(times, viable, targets) do
+    %{
+      times: Map.take(times, MapSet.to_list(targets)),
+      viable: MapSet.intersection(viable, targets)
+    }
+  end
+
+  defp target_ids(plan), do: MapSet.new(plan.targets, & &1.id)
+
+  defp scope(graph, plan) do
+    %{
+      graph
+      | nodes: Enum.filter(graph.nodes, &MapSet.member?(plan.ancestors, &1.id)),
+        entries: MapSet.intersection(graph.entries, plan.ancestors)
+    }
+  end
+
+  defp units(plan) do
+    binomial =
+      plan.ancestors
+      |> Enum.map(&Distribution.binomial_draws(Map.get(plan.trees, &1, :none)))
+      |> Enum.sum()
+
+    MapSet.size(plan.ancestors) + binomial
   end
 
   defp viable(graph, draws) do
@@ -250,6 +414,14 @@ defmodule MAL.Simulation do
     end)
   end
 
+  defp reject_defenses(opts) do
+    if Keyword.has_key?(opts, :defenses) do
+      {:error, [error("unknown simulation option :defenses")]}
+    else
+      :ok
+    end
+  end
+
   defp normalize_scenarios(scenarios) when is_list(scenarios) do
     if length(scenarios) >= 2 and scenarios_ok?(scenarios) do
       {:ok, Enum.map(scenarios, &%{name: &1.name, defenses: &1.defenses})}
@@ -272,23 +444,26 @@ defmodule MAL.Simulation do
 
   defp overrides(graph, scenarios) do
     Enum.reduce_while(scenarios, :ok, fn scenario, :ok ->
-      case defense_overrides(graph, scenario.defenses) do
+      case scenario_defenses(graph, scenario.defenses) do
         :ok -> {:cont, :ok}
         {:error, errors} -> {:halt, {:error, errors}}
       end
     end)
   end
 
+  defp scenario_defenses(graph, defenses) do
+    if Enum.all?(defenses, fn {_id, value} -> probability?(value) end) do
+      defense_overrides(graph, defenses)
+    else
+      {:error, [error("a defense override must be a probability from 0 to 1")]}
+    end
+  end
+
   defp defense_overrides(_graph, overrides) when map_size(overrides) == 0, do: :ok
 
   defp defense_overrides(graph, overrides) do
     by_id = Map.new(graph.nodes, &{&1.id, &1})
-
-    if Enum.any?(overrides, fn {_id, value} -> not probability?(value) end) do
-      {:error, [error("a defense override must be a probability from 0 to 1")]}
-    else
-      missing_defense(by_id, overrides)
-    end
+    missing_defense(by_id, overrides)
   end
 
   defp missing_defense(by_id, overrides) do

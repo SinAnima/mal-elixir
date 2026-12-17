@@ -10,12 +10,32 @@ defmodule MAL.Simulation.Report do
     the Monte Carlo interval.
   - `targets` is one map per requested node, in the requested order.
 
-  A target map holds `compromised`, `infinity`, `censored`, and `viable`
-  counts, `probability`, `by_horizon`, and `viable_probability`, Wilson
-  intervals, and `conditional_quantiles` and `unconditional_quantiles` at
-  0.25, 0.5, 0.75, and 0.9. A conditional quantile is taken on `T <= horizon`.
-  An unconditional quantile is `:censored` or `:infinity` when the rank falls
-  in that part of the sample.
+  A target map holds one field per line:
+
+  - `by_horizon` is the share of trials whose time is at most `:horizon`.
+  - `viable` is the number of trials in which the node is viable.
+  - `viable_probability` is `viable` divided by the trial count.
+  - `horizons` maps each requested horizon to `%{probability, interval}`.
+  - `0.25`, `0.5`, `0.75`, and `0.9` are the quantile keys.
+  - `nil` is the conditional quantile when no trial has `T <= horizon`.
+  - `:censored` and `:infinity` are unconditional quantile ranks.
+
+  `compromised`, `infinity`, and `censored` are counts. `probability` counts
+  a censored trial as reached. Both intervals are Wilson intervals.
+
+  ## Example
+
+      iex> %MAL.Simulation.Report{
+      ...>   seed: 1,
+      ...>   trials: 1,
+      ...>   horizon: :infinity,
+      ...>   policy: :parallel,
+      ...>   assumptions: [],
+      ...>   model_uncertainty: [],
+      ...>   targets: []
+      ...> }.policy
+      :parallel
+
   """
 
   @enforce_keys [
@@ -37,7 +57,9 @@ defmodule MAL.Simulation.Report do
     :targets
   ]
 
-  @type quantile :: float() | :infinity | :censored
+  @type quantile :: float() | :infinity | :censored | nil
+
+  @type horizon_summary :: %{probability: float(), interval: interval()}
 
   @type interval :: %{
           method: :wilson,
@@ -60,6 +82,7 @@ defmodule MAL.Simulation.Report do
           viable_probability: float(),
           probability_interval: interval(),
           by_horizon_interval: interval(),
+          horizons: %{optional(float()) => horizon_summary()},
           conditional_quantiles: %{optional(float()) => quantile()},
           unconditional_quantiles: %{optional(float()) => quantile()}
         }

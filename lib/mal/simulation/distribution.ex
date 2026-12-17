@@ -1,6 +1,7 @@
 defmodule MAL.Simulation.Distribution do
   @moduledoc false
 
+  alias MAL.Language.TTC.Rules
   alias MAL.Simulation.Gamma
   alias MAL.Simulation.Rng
 
@@ -39,57 +40,29 @@ defmodule MAL.Simulation.Distribution do
   def decode(_value, kind) when kind in [:existence, :absence], do: {:ok, :none}
   def decode(value, _kind), do: expression(value)
 
+  @max_exp 709.78
+
   @doc false
-  @spec expected_duration(tree()) :: float()
-  def expected_duration(:none), do: 0.0
-  def expected_duration({:number, value}), do: value * 1.0
-  def expected_duration({:bernoulli, _probability}), do: 1.0
-  def expected_duration({:exponential, lambda}), do: 1.0 / lambda
-  def expected_duration({:binomial, trials, probability}), do: trials * probability
-  def expected_duration({:gamma, shape, scale}), do: shape * scale
+  @spec expected_duration(tree()) :: {:ok, float()} | {:error, String.t()}
+  def expected_duration(tree) do
+    with {:ok, value} <- expectation(tree) do
+      finite(value)
+    end
+  end
 
-  def expected_duration({:lognormal, mean, deviation}),
-    do: :math.exp(mean + deviation * deviation / 2)
+  @doc false
+  @spec binomial_draws(tree()) :: non_neg_integer()
+  def binomial_draws({:binomial, trials, _probability}), do: trials
 
-  def expected_duration({:uniform, low, high}), do: (low + high) / 2
+  def binomial_draws({op, left, right}) when op in [:add, :mul, :div, :pow] do
+    binomial_draws(left) + binomial_draws(right)
+  end
 
-  def expected_duration({:add, left, right}),
-    do: expected_duration(left) + expected_duration(right)
-
-  def expected_duration({:mul, left, right}),
-    do: expected_duration(left) * expected_duration(right)
-
-  def expected_duration({:div, left, right}),
-    do: expected_duration(left) / expected_duration(right)
-
-  def expected_duration({:pow, left, right}),
-    do: :math.pow(expected_duration(left), expected_duration(right))
+  def binomial_draws(_tree), do: 0
 
   @doc false
   @spec exists?(tree(), :rand.state()) :: {boolean(), :rand.state()}
   def exists?(tree, state), do: coins(tree, true, state)
-
-  @doc false
-  @spec exists_bits(tree(), [boolean()]) :: boolean()
-  def exists_bits(tree, bits) do
-    {result, []} = bits(tree, bits)
-    result
-  end
-
-  defp bits({:bernoulli, probability}, [bit | rest]) when probability > 0 and probability < 1 do
-    {bit, rest}
-  end
-
-  defp bits({:bernoulli, probability}, bits) when probability == 0, do: {false, bits}
-  defp bits({:bernoulli, probability}, bits) when probability == 1, do: {true, bits}
-
-  defp bits({op, left, right}, bits) when op in [:add, :mul, :div, :pow] do
-    {left_ok, bits} = bits(left, bits)
-    {right_ok, bits} = bits(right, bits)
-    {left_ok and right_ok, bits}
-  end
-
-  defp bits(_tree, bits), do: {true, bits}
 
   @doc false
   @spec sample_duration(tree(), :rand.state()) ::
@@ -97,20 +70,9 @@ defmodule MAL.Simulation.Distribution do
   def sample_duration(tree, state) do
     case duration(tree, state) do
       {:ok, value, state} -> checked(value, state)
-      :error -> {:error, "a time-to-compromise sample is not finite"}
+      {:error, message} -> {:error, message}
     end
   end
-
-  @doc false
-  @spec bernoulli_gates(tree()) :: [float()]
-  def bernoulli_gates(:none), do: []
-  def bernoulli_gates({:bernoulli, probability}), do: [probability * 1.0]
-
-  def bernoulli_gates({op, left, right}) when op in [:add, :mul, :div, :pow] do
-    bernoulli_gates(left) ++ bernoulli_gates(right)
-  end
-
-  def bernoulli_gates(_tree), do: []
 
   defp checked(value, state)
        when is_float(value) and value >= 0 and value <= @max_finite do
@@ -147,31 +109,33 @@ defmodule MAL.Simulation.Distribution do
 
   defp duration({:lognormal, mean, deviation}, state), do: lognormal(mean, deviation, state)
   defp duration({:gamma, shape, scale}, state), do: gamma(shape, scale, state)
-  defp duration({:add, left, right}, state), do: combine(left, right, state, &+/2)
-  defp duration({:mul, left, right}, state), do: combine(left, right, state, &*/2)
-  defp duration({:div, left, right}, state), do: divide(left, right, state)
-  defp duration({:pow, left, right}, state), do: combine(left, right, state, &:math.pow/2)
+  defp duration({:add, left, right}, state), do: combine(left, right, state, &add_ok/2)
+  defp duration({:mul, left, right}, state), do: combine(left, right, state, &mul_ok/2)
+  defp duration({:div, left, right}, state), do: combine(left, right, state, &div_ok/2)
+  defp duration({:pow, left, right}, state), do: combine(left, right, state, &pow_ok/2)
 
   defp exponential(lambda, state) do
-    {uniform, state} = Rng.uniform(state)
+    {uniform, state} = Rng.open_uniform(state)
     {:ok, -:math.log(uniform) / lambda, state}
   end
 
   defp uniform(low, high, state) do
-    {draw, state} = Rng.uniform(state)
+    {draw, state} = Rng.open_uniform(state)
     {:ok, low + (high - low) * draw, state}
   end
 
   defp lognormal(mean, deviation, state) do
     {z, state} = Rng.normal(state)
-    {:ok, :math.exp(mean + deviation * z), state}
+
+    with {:ok, product} <- mul_ok(deviation, z),
+         {:ok, argument} <- add_ok(mean, product),
+         {:ok, value} <- exp_ok(argument) do
+      {:ok, value, state}
+    end
   end
 
   defp gamma(shape, scale, state) do
-    case Gamma.sample(shape, scale, state) do
-      {:ok, value, state} -> {:ok, value, state}
-      :error -> :error
-    end
+    Gamma.sample(shape, scale, state)
   end
 
   defp binomial(0, _probability, total, state), do: {:ok, total, state}
@@ -184,21 +148,82 @@ defmodule MAL.Simulation.Distribution do
 
   defp combine(left, right, state, fun) do
     with {:ok, left_value, state} <- duration(left, state),
-         {:ok, right_value, state} <- duration(right, state) do
-      {:ok, fun.(left_value, right_value), state}
+         {:ok, right_value, state} <- duration(right, state),
+         {:ok, value} <- fun.(left_value, right_value) do
+      {:ok, value, state}
     end
   end
 
-  defp divide(left, right, state) do
-    with {:ok, left_value, state} <- duration(left, state),
-         {:ok, right_value, state} <- duration(right, state) do
-      if right_value == 0.0 do
-        :error
-      else
-        {:ok, left_value / right_value, state}
-      end
+  defp expectation(:none), do: {:ok, 0.0}
+  defp expectation({:number, value}), do: {:ok, value * 1.0}
+  defp expectation({:bernoulli, _probability}), do: {:ok, 1.0}
+  defp expectation({:exponential, lambda}), do: div_ok(1.0, lambda)
+  defp expectation({:binomial, trials, probability}), do: mul_ok(trials * 1.0, probability)
+  defp expectation({:gamma, shape, scale}), do: mul_ok(shape, scale)
+
+  defp expectation({:uniform, low, high}) do
+    with {:ok, sum} <- add_ok(low, high) do
+      div_ok(sum, 2.0)
     end
   end
+
+  defp expectation({:lognormal, mean, deviation}) do
+    with {:ok, square} <- mul_ok(deviation, deviation),
+         {:ok, half} <- div_ok(square, 2.0),
+         {:ok, argument} <- add_ok(mean, half) do
+      exp_ok(argument)
+    end
+  end
+
+  defp expectation({:add, left, right}), do: binary(left, right, &add_ok/2)
+  defp expectation({:mul, left, right}), do: binary(left, right, &mul_ok/2)
+  defp expectation({:div, left, right}), do: binary(left, right, &div_ok/2)
+  defp expectation({:pow, left, right}), do: binary(left, right, &pow_ok/2)
+
+  defp binary(left, right, fun) do
+    with {:ok, left} <- expectation(left), {:ok, right} <- expectation(right) do
+      fun.(left, right)
+    end
+  end
+
+  defp add_ok(left, right) when left > 0 and right > @max_finite - left, do: overflow()
+  defp add_ok(left, right) when left < 0 and right < -@max_finite - left, do: overflow()
+  defp add_ok(left, right), do: {:ok, left + right}
+
+  defp mul_ok(left, right) do
+    if mul_overflow?(abs(left), abs(right)), do: overflow(), else: {:ok, left * right}
+  end
+
+  defp mul_overflow?(left, _right) when left == 0.0, do: false
+  defp mul_overflow?(left, right) when left >= 1.0, do: right > @max_finite / left
+  defp mul_overflow?(left, right) when right >= 1.0, do: left > @max_finite / right
+  defp mul_overflow?(_left, _right), do: false
+
+  defp div_ok(_left, right) when right == 0.0, do: overflow()
+  defp div_ok(left, right) when abs(right) >= 1.0, do: {:ok, left / right}
+
+  defp div_ok(left, right) do
+    if abs(left) > @max_finite * abs(right), do: overflow(), else: {:ok, left / right}
+  end
+
+  defp pow_ok(left, right) when left == 0.0 and right > 0, do: {:ok, 0.0}
+  defp pow_ok(left, _right) when left == 0.0 or left < 0, do: overflow()
+
+  defp pow_ok(left, right) do
+    with {:ok, argument} <- mul_ok(right, :math.log(left)) do
+      if argument > @max_exp, do: overflow(), else: {:ok, :math.pow(left, right)}
+    end
+  end
+
+  defp exp_ok(argument) when argument > @max_exp, do: overflow()
+  defp exp_ok(argument), do: {:ok, :math.exp(argument)}
+
+  defp overflow, do: {:error, "a time-to-compromise sample is not finite"}
+
+  defp finite(value) when is_float(value) and value >= 0 and value <= @max_finite,
+    do: {:ok, value}
+
+  defp finite(_value), do: overflow()
 
   defp expression(%{"type" => "number", "value" => value}) when is_number(value) and value < 0 do
     {:error, "a negative time-to-compromise constant is rejected"}
@@ -236,8 +261,19 @@ defmodule MAL.Simulation.Distribution do
         {:error, "binomial trials above #{@binomial_cap} are rejected"}
 
       true ->
-        {:ok, {:binomial, whole, probability * 1.0}}
+        binomial_probability(whole, probability)
     end
+  end
+
+  defp binomial_probability(whole, probability) do
+    case probability_range(probability, "Binomial") do
+      :ok -> {:ok, {:binomial, whole, probability * 1.0}}
+      {:error, message} -> {:error, message}
+    end
+  end
+
+  defp probability_range(probability, name) do
+    Rules.range(probability, 0, 1, "0 <= probability <= 1", name)
   end
 
   defp operator("addition"), do: :add
@@ -252,7 +288,10 @@ defmodule MAL.Simulation.Distribution do
   end
 
   defp function("Bernoulli", [probability]) when is_number(probability) do
-    {:ok, {:bernoulli, probability * 1.0}}
+    case probability_range(probability, "Bernoulli") do
+      :ok -> {:ok, {:bernoulli, probability * 1.0}}
+      {:error, message} -> {:error, message}
+    end
   end
 
   defp function("Exponential", [lambda]) when is_number(lambda) and lambda > 0 do

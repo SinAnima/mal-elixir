@@ -6,6 +6,8 @@ defmodule MAL.Simulation.Trial do
   alias MAL.Simulation.Distribution
   alias MAL.Simulation.Rng
 
+  @max_finite 1.797_693_134_862_315_7e308
+
   @type draw :: %{exists: boolean(), duration: float(), fact: boolean()}
 
   @doc false
@@ -14,10 +16,20 @@ defmodule MAL.Simulation.Trial do
         }) ::
           {:ok, %{optional(non_neg_integer()) => float()}} | {:error, String.t()}
   def propagate(nodes, entries, draws) do
+    by_id = Map.new(nodes, &{&1.id, &1})
     times = seed_times(nodes, entries, draws)
-    relax(Enum.sort_by(nodes, & &1.id), draws, times, length(nodes))
+
+    ctx = %{
+      by_id: by_id,
+      children: child_index(nodes),
+      draws: draws
+    }
+
+    drain(enqueue(times), MapSet.new(), times, ctx)
   end
 
+  # Bridge to MAL.AttackGraph.generate/3: every attack step exists, and a defense
+  # is a fact only when the unsampled reachability rule says it is off.
   @doc false
   @spec deterministic(MAL.AttackGraph.t()) ::
           {:ok, %{optional(non_neg_integer()) => float()}} | {:error, String.t()}
@@ -104,63 +116,140 @@ defmodule MAL.Simulation.Trial do
   defp fact?(%Node{kind: :absence, existence: false}, _draws), do: true
   defp fact?(_node, _draws), do: false
 
-  defp relax(_nodes, _draws, _times, 0), do: {:error, "the time fixed point did not settle"}
+  defp child_index(nodes) do
+    nodes
+    |> Enum.reduce(%{}, fn node, acc ->
+      Enum.reduce(node.parents, acc, fn parent, acc ->
+        Map.update(acc, parent, [node.id], &[node.id | &1])
+      end)
+    end)
+    |> Map.new(fn {parent, ids} -> {parent, Enum.reverse(ids)} end)
+  end
 
-  defp relax(nodes, draws, times, left) do
-    {times, changed} = Enum.reduce(nodes, {times, false}, &relax_node(&1, &2, draws))
+  defp enqueue(times) do
+    times
+    |> Enum.map(fn {id, time} -> {time, id} end)
+    |> :gb_sets.from_list()
+  end
 
-    if changed do
-      relax(nodes, draws, times, left - 1)
-    else
+  defp drain(queue, final, times, ctx) do
+    if :gb_sets.is_empty(queue) do
       {:ok, times}
-    end
-  end
-
-  defp relax_node(node, {times, changed}, draws) do
-    case propose(node, times, draws) do
-      :unchanged -> {times, changed}
-      {:time, time} -> improve(times, changed, node.id, time)
-    end
-  end
-
-  defp improve(times, changed, id, time) do
-    case Map.get(times, id) do
-      nil -> {Map.put(times, id, time), true}
-      old when time < old -> {Map.put(times, id, time), true}
-      _old -> {times, changed}
-    end
-  end
-
-  defp propose(%Node{kind: kind, id: id, parents: parents}, times, draws)
-       when kind in [:or, :and] do
-    if draws[id].exists do
-      compose(kind, parents, times, draws[id].duration)
     else
-      :unchanged
+      take(queue, final, times, ctx)
     end
   end
 
-  defp propose(%Node{kind: kind, parents: parents}, times, _draws)
-       when kind in [:defense, :existence, :absence] do
-    compose(:or, parents, times, 0.0)
-  end
+  defp take(queue, final, times, ctx) do
+    {{_time, id}, queue} = :gb_sets.take_smallest(queue)
 
-  defp compose(:or, [], _times, _duration), do: :unchanged
-
-  defp compose(:or, parents, times, duration) do
-    reached = for parent <- parents, Map.has_key?(times, parent), do: times[parent]
-
-    case reached do
-      [] -> :unchanged
-      values -> {:time, Enum.min(values) + duration}
-    end
-  end
-
-  defp compose(:and, parents, times, duration) do
-    if parents != [] and Enum.all?(parents, &Map.has_key?(times, &1)) do
-      {:time, Enum.max(Enum.map(parents, &Map.fetch!(times, &1))) + duration}
+    if MapSet.member?(final, id) do
+      drain(queue, final, times, ctx)
     else
-      :unchanged
+      ctx
+      |> spread(id, queue, MapSet.put(final, id), times)
+      |> continue(ctx)
     end
   end
+
+  defp continue({:error, _message} = error, _ctx), do: error
+  defp continue({queue, final, times}, ctx), do: drain(queue, final, times, ctx)
+
+  defp spread(ctx, parent_id, queue, final, times) do
+    ctx.children
+    |> Map.get(parent_id, [])
+    |> Enum.reduce_while({queue, times}, fn child_id, state ->
+      offer(ctx.by_id[child_id], state, final, ctx.draws)
+    end)
+    |> pack(final)
+  end
+
+  defp pack({:error, _message} = error, _final), do: error
+  defp pack({queue, times}, final), do: {queue, final, times}
+
+  defp offer(node, {queue, times}, final, draws) do
+    case candidate(node, times, final, draws) do
+      :later -> {:cont, {queue, times}}
+      {:error, message} -> {:halt, {:error, "#{node.step}: #{message}"}}
+      {:time, time} -> {:cont, insert(queue, times, node.id, time)}
+    end
+  end
+
+  defp insert(queue, times, id, time) do
+    {:gb_sets.add({time, id}, queue), Map.put(times, id, time)}
+  end
+
+  defp candidate(%Node{kind: :and} = node, times, final, draws) do
+    and_time(node, times, final, draws)
+  end
+
+  defp candidate(node, times, final, draws) do
+    or_time(node, times, final, draws)
+  end
+
+  defp and_time(%Node{id: id, parents: parents}, times, final, draws) do
+    parents = Enum.uniq(parents)
+
+    if draws[id].exists and parents != [] and parents_final?(parents, final) do
+      combine(parent_max(parents, times), draws[id].duration, times, id)
+    else
+      :later
+    end
+  end
+
+  defp or_time(node, times, final, draws) do
+    if MapSet.member?(final, node.id) or not open?(node, draws) do
+      :later
+    else
+      case parent_min(node.parents, times) do
+        nil -> :later
+        base -> combine(base, own_duration(node, draws), times, id_of(node))
+      end
+    end
+  end
+
+  defp id_of(%Node{id: id}), do: id
+
+  defp parents_final?(parents, final), do: Enum.all?(parents, &MapSet.member?(final, &1))
+
+  defp open?(%Node{kind: kind}, _draws) when kind in [:defense, :existence, :absence], do: true
+  defp open?(%Node{id: id}, draws), do: draws[id].exists
+
+  defp own_duration(%Node{kind: kind}, _draws) when kind in [:defense, :existence, :absence],
+    do: 0.0
+
+  defp own_duration(%Node{id: id}, draws), do: draws[id].duration
+
+  defp parent_min(parents, times) do
+    parents
+    |> Enum.flat_map(fn parent ->
+      case Map.fetch(times, parent) do
+        {:ok, time} -> [time]
+        :error -> []
+      end
+    end)
+    |> min_or_nil()
+  end
+
+  defp min_or_nil([]), do: nil
+  defp min_or_nil(values), do: Enum.min(values)
+
+  defp parent_max(parents, times), do: Enum.max(Enum.map(parents, &Map.fetch!(times, &1)))
+
+  defp combine(base, duration, times, id) do
+    case add_time(base, duration) do
+      {:error, message} -> {:error, message}
+      {:time, time} -> improved(Map.get(times, id), time)
+    end
+  end
+
+  defp improved(nil, time), do: {:time, time}
+  defp improved(old, time) when time < old, do: {:time, time}
+  defp improved(_old, _time), do: :later
+
+  defp add_time(base, duration) when base > @max_finite - duration do
+    {:error, "a time-to-compromise sample is not finite"}
+  end
+
+  defp add_time(base, duration), do: {:time, base + duration}
 end
