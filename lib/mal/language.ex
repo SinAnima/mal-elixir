@@ -2,7 +2,7 @@ defmodule MAL.Language do
   @moduledoc """
   A MAL language: defines, categories, assets, attack steps, and associations.
 
-  Version 0.4.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
+  Version 0.5.0 loads the subset in `docs/COMPATIBILITY.md`. Names from the
   source text are binaries. `load/1` reads a `.mal` file or a
   mal-langspec 1.0.0 `.mar` archive. `load_string/2` reads MAL text.
   Both return `{:ok, language}` or `{:error, errors}`. A file that uses

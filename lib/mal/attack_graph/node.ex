@@ -16,7 +16,7 @@ defmodule MAL.AttackGraph.Node do
   - `tags` are copied from the language step. `ttc` is the compiler
     value. A defense whose value is set in the model uses
     `%{"type" => "function", "name" => "Bernoulli", "arguments" => [value]}`.
-    `ttc` is not sampled.
+    Sampling is `MAL.Simulation.estimate/2`.
 
   ## Example
 

@@ -16,7 +16,7 @@ A missing `#id` or `#version` has no span. The message is the compiler's text, a
 
 ## Failure is a list of errors
 
-`load/1` does not return a language that silently skipped a deferred construct. If the parser recognizes DynaMAL or a detector, it records an `MAL.Language.Error` and keeps going when the rest of the file is still recognizable. Semantic validation runs only when the parser reported no errors. Any non-empty list is `{:error, errors}`. Defenses, existence steps, and `extends` load. Time-to-compromise text is stored and not sampled.
+`load/1` does not return a language that silently skipped a deferred construct. If the parser recognizes DynaMAL or a detector, it records an `MAL.Language.Error` and keeps going when the rest of the file is still recognizable. Semantic validation runs only when the parser reported no errors. Any non-empty list is `{:error, errors}`. Defenses, existence steps, and `extends` load. Time-to-compromise is stored on the step. `MAL.Simulation` samples it. The language loader does not.
 
 ## The parser is compile-time code
 

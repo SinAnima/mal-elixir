@@ -9,8 +9,8 @@ defmodule MAL.Model.Asset do
   - `type` is the language asset name, a binary.
   - `associations` maps a far role to a list of `%{id: integer, name: binary}`.
     The list is in ascending id order after `MAL.Model.load/1`.
-  - `defenses` maps a defense step name to a float. The value is stored
-    and not sampled.
+  - `defenses` maps a defense step name to a float. The value is stored.
+    Sampling is `MAL.Simulation.estimate/2`.
 
   ## Example
 

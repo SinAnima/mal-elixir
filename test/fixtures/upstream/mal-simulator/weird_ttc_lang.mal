@@ -1,0 +1,49 @@
+// vim:ft=mal
+#id: "test"
+#version: "0.0.0"
+
+category TestAssets{
+    asset Asset {
+
+        | instantStep
+            -> hardAndCertainStep
+        | easyAndCertainStep [EasyAndCertain]
+            -> hardAndCertainStep
+        | hardAndCertainStep [HardAndCertain]
+            -> veryHardAndCertainStep
+        | veryHardAndCertainStep [VeryHardAndCertain]
+            -> easyAndUncertainStep,
+               hardAndUncertainStep,
+               veryHardAndUncertainStep,
+               bernoulliStep,
+               selfMadeComboAddition,
+               selfMadeComboSubtract,
+               selfMadeComboDivision,
+               selfMadeComboMultiply,
+               selfMadeComboMultiplyUniform
+
+        | easyAndUncertainStep [EasyAndUncertain]
+
+        | hardAndUncertainStep [HardAndUncertain]
+
+        | veryHardAndUncertainStep [VeryHardAndUncertain]
+
+        | bernoulliStep [Bernoulli(0.5)]
+
+        | selfMadeComboAddition [Binomial(10, 0.1) + Exponential(0.1)]
+
+        | selfMadeComboSubtract [Gamma(1.0, 0.1) - Binomial(10, 0.1)]
+
+        | selfMadeComboMultiply [LogNormal(1.0, 0.1) * Gamma(1.0, 0.1)]
+
+        | selfMadeComboDivision [Uniform(1, 10) / LogNormal(1.0, 0.1)]
+
+        | selfMadeComboMultiplyUniform [Exponential(0.5) * Uniform(1, 10)]
+
+    }
+
+}
+
+associations {
+  Asset       [fromAssets] *    <-- AssetsToAssets -->          * [toAssets] Asset
+}

@@ -158,7 +158,9 @@ defmodule MAL.Language.TTC.Rules do
 
   defp distribution(name, _args), do: {:error, "Distribution #{name} is not supported"}
 
-  defp range(value, min, max, rule, name) do
+  @doc false
+  @spec range(number(), number(), number(), String.t(), String.t()) :: :ok | {:error, String.t()}
+  def range(value, min, max, rule, name) do
     if value >= min and value <= max do
       :ok
     else

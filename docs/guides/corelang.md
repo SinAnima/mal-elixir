@@ -1,6 +1,6 @@
 # Using coreLang
 
-Version 0.4.0 loads coreLang 1.0.0 as the threat vocabulary and grounds the mal-toolbox models that use it. Time-to-compromise is the compiler value. It is not sampled.
+Version 0.5.0 loads coreLang 1.0.0 as the threat vocabulary and grounds the mal-toolbox models that use it. Time-to-compromise is the compiler value. Sampling is [Probabilistic simulation](simulation.md).
 
 `MAL.Language.load/1` reads `main.mal`, which includes the rest of the language. The same function reads `org.mal-lang.coreLang-1.0.0.mar`. A file that starts with the zip signature is that archive. A `.mar` path that is not a zip is an archive error.
 
@@ -83,4 +83,4 @@ ttc = hd(hd(hd(small.categories).assets).steps).ttc
 true = is_float(rate)
 ```
 
-`MAL.Language.attack_step/4` accepts the same text in `:ttc`, so `ttc: "Enabled"` is the function `Enabled` with no arguments. A defense step whose time-to-compromise is a distribution is a validation error when the model does not set the value. Setting the value stores `Bernoulli` and skips that error. Nothing in this library draws a sample.
+`MAL.Language.attack_step/4` accepts the same text in `:ttc`, so `ttc: "Enabled"` is the function `Enabled` with no arguments. A defense step whose time-to-compromise is a distribution is a validation error when the model does not set the value. Setting the value stores `Bernoulli` and skips that error. `MAL.AttackGraph.generate/3` does not draw a sample. `MAL.Simulation.estimate/2` does.

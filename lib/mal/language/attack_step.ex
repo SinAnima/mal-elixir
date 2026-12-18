@@ -18,7 +18,7 @@ defmodule MAL.Language.AttackStep do
     is `%{"type" => "function", "name" => name, "arguments" => numbers}`.
     Arithmetic uses `"addition"`, `"subtraction"`, `"multiplication"`,
     `"division"`, or `"exponentiation"` with `"lhs"` and `"rhs"`. It is
-    stored and not sampled.
+    stored here. `MAL.Simulation` samples it.
   - `info` maps an audience to its text.
   - `preconditions` is the resolved `<-` list. `own_preconditions` is the
     list written on this asset.

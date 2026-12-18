@@ -1,8 +1,8 @@
 # Compatibility
 
-Version 0.4.0 parses and validates the subset below, loads an instance model, builds the logical attack graph, and evaluates a pytm v1.4.1 architecture. Findings are not attack-graph nodes. `verified` means a test loads the feature and, where a compiler or attack-graph projection exists, matches mal-toolbox 2.11.0. `unsupported` means a file that contains the construct fails to load. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`.
+Version 0.5.0 parses and validates the subset below, loads an instance model, builds the logical attack graph, samples time-to-compromise with `MAL.Simulation`, and evaluates a pytm v1.4.1 architecture. Findings are not attack-graph nodes. `MAL.AttackGraph.generate/3` does not sample. `verified` means a test loads the feature and, where a compiler, attack-graph, or simulator projection exists, matches the pinned tool. `unsupported` means a file that contains the construct fails to load, or a sampling feature this version refuses. The parser does not drop the construct or treat it as an OR step. Evidence is from the pins in `UPSTREAM.md`.
 
-exampleLang loads, including `# encrypted` and the time-to-compromise text on `crack`. That text is stored and not sampled. The derived file `test/fixtures/derived/example_subset.mal` remains the Stage 01 overlap check against the compiler steps that do not depend on those two constructs.
+exampleLang loads, including `# encrypted` and the time-to-compromise text on `crack`. That text is stored. `MAL.Simulation` samples the families the pinned simulator samples. The derived file `test/fixtures/derived/example_subset.mal` remains the Stage 01 overlap check against the compiler steps that do not depend on those two constructs.
 
 ## Stage 01 subset
 
@@ -45,7 +45,7 @@ Stage 02 accepts the constructs coreLang 1.0.0 uses. DynaMAL and detectors stay 
 | `let` and calls | coreLang | verified. The coreLang load. A call is an asset expression |
 | Info strings | coreLang | verified. Stored on the asset, category, association, or step |
 | Defense `#` | exampleLang `encrypted`; coreLang | partial. `exampleLang loads defenses and stores time-to-compromise text`. `0.0` is off and is a reached fact, including on `[Enabled]`. A value in `(0.0, 1.0]` is on. An unset `[Enabled]` defense is on. An unset `[Disabled]` defense, or a defense with no annotation, is off. A set model value is `Bernoulli` of that value. The distribution is an error only when the value is unset. Reachability has no mal-toolbox oracle |
-| TTC text | exampleLang `crack`; coreLang | verified. Stage 04 stores the compiler map. It is not sampled |
+| TTC text | exampleLang `crack`; coreLang | verified. Stage 04 stores the compiler map. Stage 05 samples it. `MAL.AttackGraph.generate/3` does not |
 | Existence `E` / `!E` and `<-` | coreLang | verified. The attack-graph test `existence and absence follow whether the requirement matches` |
 | Multi-hop, `*`, `\/`, `/\`, `-`, and type filters | coreLang `propagateOneCredentialCompromised` | verified. The coreLang test and `transitive reaches, lets, and type filters ground the same assets` |
 | Tags and CIA text | coreLang | verified. Stored on the step. CIA text is not interpreted |
@@ -73,7 +73,7 @@ The toolbox languages `set_ops`, `set_ops_adv`, `set_ops_collect_left`, `transit
 | --- | --- | --- |
 | coreLang language graph | `main.mal` compile, 814424 bytes, sha256 `aa2147a2f22e1014fe200c75a147c6356f4ad009859f3924ba16a4918e4ebaff` | verified. Steps, own children, time-to-compromise, tags, info, inheritance, requires, variables, and associations |
 | `.mar` langspec 1.0.0 | the pinned archive above | verified. A file that starts with the zip local signature is an archive. A `.mar` path that is not a zip is an archive error. Entry names are `langspec.json` and `icons/`. Duplicate names, a bad CRC-32, a corrupt deflate stream, a local header whose name does not match, a lying uncompressed size, an over-long entry, a document that is not an object, and an asset in an unknown category are rejected. `risk` is stored as `cia` with the letters C, I, and A joined by `", "`. The text path keeps the source spacing. `risk: null` and an all-false risk are `cia: nil` |
-| Time-to-compromise structure | `prob_dists.mal`; coreLang `Exponential`, `HardAndUncertain`, `VeryHardAndUncertain`, `EasyAndCertain`, `Enabled`, `Disabled` | verified. Names, arity, and ranges match the compiler. A defense is `Enabled`, `Disabled`, or `Bernoulli(p)`. `Enabled` and `Disabled` are rejected on `|` and `&`. `Bernoulli` and `EasyAndUncertain` are rejected under `-`, `/`, and `^`. An existence or absence step with a time-to-compromise is rejected. Arguments need a comma and may not trail one. `^` is right-associative. `.5` and `5.` are accepted. `Enabled()` is accepted. Text outside that grammar is a syntax error. Nothing is sampled |
+| Time-to-compromise structure | `prob_dists.mal`; coreLang `Exponential`, `HardAndUncertain`, `VeryHardAndUncertain`, `EasyAndCertain`, `Enabled`, `Disabled` | verified. Names, arity, and ranges match the compiler. A defense is `Enabled`, `Disabled`, or `Bernoulli(p)`. `Enabled` and `Disabled` are rejected on `|` and `&`. `Bernoulli` and `EasyAndUncertain` are rejected under `-`, `/`, and `^`. An existence or absence step with a time-to-compromise is rejected. Arguments need a comma and may not trail one. `^` is right-associative. `.5` and `5.` are accepted. `Enabled()` is accepted. Text outside that grammar is a syntax error. Sampling is Stage 05 |
 | Node time-to-compromise | `simple_example_attackgraph.yml`, all 545 nodes | verified. A set defense is `Bernoulli` of the model value. Seven nodes in that file |
 | Simple example graph | 545 nodes, 783 edges, 159 AND groups | verified. Same structural comparison as Stage 02, plus time-to-compromise |
 | Application model | `application_model.yml`, 142 nodes | verified. `the toolbox application model matches a fresh coreLang attack graph`. The 1.0.4 `attack_graph.json` has the same nodes, children, types, and time-to-compromise |
@@ -83,6 +83,19 @@ The toolbox languages `set_ops`, `set_ops_adv`, `set_ops_collect_left`, `transit
 | DynaMAL, detectors, trainingLang, wiperLang | the toolbox DynaMAL fixtures | unsupported. The same construct errors as Stage 02 |
 
 `step/3` forwards `ttc`, `tags`, `cia`, `info`, and `append`. Reaches stay one hop. `:existence` and `:absence` stay in the text, which is where `<-` preconditions are written.
+
+## Stage 05
+
+Pin: mal-simulator 3.3.1 `e416f83da2bfa9a34a3344672ac121193f6a71f7`. Draws follow `malsim/mal_simulator/ttc_utils.py` `TTCDist.sample_value`, `attempt_bernoulli`, and `named_ttc_dists`, and the means in `tests/test_ttc_utils.py` `test_all_ttc_distributions`. Coins use a uniform on `[0, 1)`. Logarithms and the uniform family use `(0, 1]`. `MAL.AttackGraph.generate/3` does not sample. `MAL.Simulation.estimate/2` does. A trial orders nodes in a priority queue by time. The boolean oracle is an independent evaluator. Policy `:parallel` is the only time model. The work cap counts scenarios and binomial draws.
+
+| Feature | Where it appears | Status |
+| --- | --- | --- |
+| Bernoulli, Binomial, Exponential, Gamma, LogNormal, Uniform, and the named combinations | `weird_ttc_lang.mal`; `ttc_utils.py` | verified. Expected durations match. Means stay inside six standard errors. A two-sample Kolmogorov–Smirnov statistic against the stored draws stays under 2.69 times the square root of `(n + m) / (n * m)` |
+| Static probability and prerequisite times | boolean graphs, a numeric duration, an untimed chain | verified. An independent boolean evaluator is the oracle. The estimator stays inside six standard errors. An entry and two untimed steps finish at 0, 1, and 2 |
+| Simple-example frequencies | `simple_example_frequencies.json`, 10,000 seeds | verified. Impossible steps use the production existence coin. Pre-enabled defenses match exactly. `viable_probability` from `MAL.Simulation.estimate/2` stays inside six standard errors of the pooled difference. A frequency of 0 or 1 matches exactly |
+| Agent policies, effort-based attempts, per-step resampling | `attacker_step.py`, `TTCSoftMin`, `ShortestPath` | unsupported. The simulator counts ticks and `ShortestPath` sums AND parents. Policy `:parallel` is the only accepted value |
+| `Pareto`, `TruncatedNormal`, `Zero`, `Infinity` | the compiler grammar | unsupported. Rejected when the node is a target or an ancestor of a target |
+| Subtraction and a negative constant | `selfMadeComboSubtract` | unsupported. The simulator mean is `-0.9`. This library returns one error for that node |
 
 ## Deferred
 
@@ -100,7 +113,7 @@ These are deliberate. The tests lock the Elixir behavior.
 - A repeated JSON name resolves to the last declaration, matching pytm's loader. The constructors treat a repeated name as an error unless the caller passes `{:id, n}`. Two boundaries with the same name are still different objects.
 - A flow's `source` and `sink` must be an element that is not a flow and not a boundary. pytm accepts any element. `inBoundary` must name a boundary. `response` and `responseTo` must name flows.
 - Top-level `threatsFile` is rejected. The catalog is the vendored v1.4.1 rules. A custom catalog is not loaded from that field.
-- A defense whose time-to-compromise is a distribution is rejected when the model does not set the value. A set value is stored as `Bernoulli` of that value and is not sampled. Reachability still treats `0.0` as off and `(0.0, 1.0]` as on. Viability treats only `1.0`, or an unset `[Enabled]`, as enabled.
+- A defense whose time-to-compromise is a distribution is rejected when the model does not set the value. A set value is stored as `Bernoulli` of that value. `MAL.AttackGraph.generate/3` does not sample it. `MAL.Simulation` draws it. Reachability still treats `0.0` as off and `(0.0, 1.0]` as on. Viability treats only `1.0`, or an unset `[Enabled]`, as enabled.
 - JSON `lifetime` is its own data field. It is not `credentialsLife`.
 - An unknown field or control is an error. pytm allows extra attributes.
 - Diagrams are Mermaid flowcharts and sequence diagrams. pytm writes Graphviz DOT and PlantUML.

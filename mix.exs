@@ -1,7 +1,7 @@
 defmodule MAL.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.5.0"
   @source_url "https://github.com/SinAnima/mal-elixir"
 
   def project do
@@ -62,7 +62,7 @@ defmodule MAL.MixProject do
 
   defp description do
     """
-    Parser, instance models, logical attack graphs, and pytm threat findings for a documented subset of the Meta Attack Language.
+    Parser, instance models, logical attack graphs, seeded Monte Carlo under policy :parallel, and pytm threat findings for a documented subset of the Meta Attack Language.
     """
   end
 
@@ -89,6 +89,7 @@ defmodule MAL.MixProject do
         "docs/articles/beam-semantics.md",
         "docs/articles/architectural-findings.md",
         "docs/articles/published-language.md",
+        "docs/articles/probabilistic-simulation.md",
         "docs/COMPATIBILITY.md",
         "docs/UPSTREAM.md",
         "docs/guides/language.md",
@@ -97,9 +98,11 @@ defmodule MAL.MixProject do
         "docs/guides/threat-models.md",
         "docs/guides/reference-tooling.md",
         {"docs/guides/corelang.md", [filename: "corelang"]},
+        "docs/guides/simulation.md",
         "docs/examples/declaring-a-language.livemd",
         {"docs/examples/corelang.livemd", [filename: "corelang-notebook"]},
         "docs/examples/threat-model.livemd",
+        {"docs/examples/simulation.livemd", [filename: "simulation-notebook"]},
         "CHANGELOG.md"
       ],
       groups_for_extras: [
@@ -110,6 +113,7 @@ defmodule MAL.MixProject do
           "docs/articles/beam-semantics.md",
           "docs/articles/architectural-findings.md",
           "docs/articles/published-language.md",
+          "docs/articles/probabilistic-simulation.md",
           "docs/COMPATIBILITY.md",
           "docs/UPSTREAM.md"
         ],
@@ -119,12 +123,14 @@ defmodule MAL.MixProject do
           "docs/guides/attack-graphs.md",
           "docs/guides/threat-models.md",
           "docs/guides/reference-tooling.md",
-          "docs/guides/corelang.md"
+          "docs/guides/corelang.md",
+          "docs/guides/simulation.md"
         ],
         "Examples & Livebooks": [
           "docs/examples/declaring-a-language.livemd",
           "docs/examples/corelang.livemd",
-          "docs/examples/threat-model.livemd"
+          "docs/examples/threat-model.livemd",
+          "docs/examples/simulation.livemd"
         ],
         CHANGELOG: ["CHANGELOG.md"]
       ],
@@ -135,6 +141,7 @@ defmodule MAL.MixProject do
         MAL.Language,
         MAL.Model,
         MAL.AttackGraph,
+        MAL.Simulation,
         MAL.Threat,
         MAL.ThreatModel
       ],

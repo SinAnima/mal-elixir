@@ -2,7 +2,7 @@
 
 Read this file before implementing a stage. Revisions below were fetched on 2026-12-07 and checked out by `script/fetch-upstream.sh`. Do not upgrade them automatically. This project is not an official release of any upstream listed here.
 
-Hex names `mal` and `mal_lang` both returned HTTP 404 from `https://hex.pm/api/packages/` on 2026-12-07, and again on 2026-12-08. Nothing has been published. Version 0.1.0 is the first release, under the name `mal`.
+On 2026-12-07 both `mal` and `mal_lang` returned HTTP 404 from `https://hex.pm/api/packages/`. The published package name is `mal`. Versions 0.1.0 through 0.4.0 are on Hex. This tree is 0.5.0. `mal_lang` is not a package.
 
 ## Current compiler
 
@@ -137,7 +137,7 @@ These repositories are frozen. They were not executed. Maven is not installed he
 - SHA: `e416f83da2bfa9a34a3344672ac121193f6a71f7`
 - License: Apache-2.0
 - Release versus HEAD: the tag and `main` were the same commit.
-- Test source: the repository's own tests. None were run.
+- Test source: the repository's own tests. Version 0.5.0 samples through `script/sample_simulation_fixtures.py`. The command and the fixture hashes are in `test/fixtures/upstream/mal-simulator/PROVENANCE.md`. The script adds this checkout to `sys.path` and does not install mal-simulator.
 
 ## pytm
 

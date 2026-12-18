@@ -1,6 +1,6 @@
 # A published language is the threat vocabulary
 
-A MAL language is the set of nouns and verbs an analysis is allowed to use. coreLang 1.0.0 is that set for a general enterprise model: applications, networks, identities, data, hardware, and the attack steps those assets already name. Version 0.4.0 loads that release and grounds models written against it. The library does not invent a second vocabulary beside it.
+A MAL language is the set of nouns and verbs an analysis is allowed to use. coreLang 1.0.0 is that set for a general enterprise model: applications, networks, identities, data, hardware, and the attack steps those assets already name. Version 0.5.0 loads that release and grounds models written against it. The library does not invent a second vocabulary beside it.
 
 ## The language is the contract
 
@@ -24,7 +24,7 @@ An instance model does not define new attack steps. It picks assets, gives them 
 
 ## What stays outside the vocabulary
 
-DynaMAL actions and effects, detectors, `.sCAD`, and the historical model files from before the current mal-toolbox shape are unsupported. `upgrade-model` is not implemented. Time-to-compromise is stored as the compiler value — a function such as `Exponential(0.01)`, or arithmetic of those functions — and no distribution is sampled. A defense whose annotation is a distribution is a validation error until the model sets the value. The set value is stored as `Bernoulli`.
+DynaMAL actions and effects, detectors, `.sCAD`, and the historical model files from before the current mal-toolbox shape are unsupported. `upgrade-model` is not implemented. Time-to-compromise is stored as the compiler value — a function such as `Exponential(0.01)`, or arithmetic of those functions. Sampling is [Probabilistic simulation](../guides/simulation.md). A defense whose annotation is a distribution is a validation error until the model sets the value. The set value is stored as `Bernoulli`.
 
 The walk-through is [Using coreLang](../guides/corelang.md). The status of each construct is [Compatibility](../COMPATIBILITY.md).
 

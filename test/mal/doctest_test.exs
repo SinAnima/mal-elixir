@@ -25,6 +25,9 @@ defmodule MAL.DoctestTest do
   doctest MAL.AttackGraph
   doctest MAL.AttackGraph.Node
   doctest MAL.AttackGraph.Error
+  doctest MAL.Simulation
+  doctest MAL.Simulation.Report
+  doctest MAL.Simulation.Comparison
   doctest MAL.ThreatModel
   doctest MAL.ThreatModel.Element
   doctest MAL.ThreatModel.Data
