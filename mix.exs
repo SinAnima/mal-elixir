@@ -62,7 +62,7 @@ defmodule MAL.MixProject do
 
   defp description do
     """
-    Parser, instance models, logical attack graphs, seeded Monte Carlo, and pytm threat findings for a documented subset of the Meta Attack Language.
+    Parser, instance models, logical attack graphs, seeded Monte Carlo under policy :parallel, and pytm threat findings for a documented subset of the Meta Attack Language.
     """
   end
 
